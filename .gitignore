@@ -33,6 +33,8 @@ dist/
 # Data & model artifacts (live in SeaweedFS, not git)
 scenarios/**/data/
 scenarios/**/model/
+# Private scenarios: kept on this machine only (domain `private` in their scenario.yaml), never in the repository.
+scenarios/private_*/
 **/data/*.parquet
 **/model/*.joblib
 

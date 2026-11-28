@@ -96,3 +96,21 @@ def test_data_quality_notes_are_listed_by_system(book: Rulebook) -> None:
     text, _ = _bulletin(book, dq={"low": ["Highmoor: 3 readings need review"]})
     assert "- Low system: Highmoor: 3 readings need review" in text
     assert "No readings need review this week." not in text
+
+
+def test_a_scenario_on_real_data_replaces_the_banner(book: Rulebook) -> None:
+    outs = _outlooks(book)
+    text = build(
+        book, outs, {"low": FORECAST, "high": CALM}, lang="en", week_of=date(2026, 2, 9),
+        system_names={"low": "Low system", "high": "High system"}, dq_notes={}, attribution=["Source A."],
+        banner="Real open data, published unvalidated.",
+    )  # fmt: skip
+    assert "> Real open data, published unvalidated." in text and "synthetic" not in text
+
+
+def test_an_outlook_carries_the_note_it_is_given(book: Rulebook) -> None:
+    rows = [(START + timedelta(days=i), 80.0) for i in range(40)]
+    assert (
+        outlook(book, "s", rows, CALM)["note"] == "Illustrative decision support on synthetic data. A person decides."
+    )
+    assert outlook(book, "s", rows, CALM, note="On real data.")["note"] == "On real data. A person decides."

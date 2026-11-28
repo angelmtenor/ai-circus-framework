@@ -129,3 +129,22 @@ def test_every_scenario_gets_a_subset_with_reasons_from_its_own_yaml() -> None:
     assert {"kafka", "data-ingest", "data-api"} <= set(surf["components"]) and "data-product" in surf["flows"]
     churn = scenario_architecture(by_slug["churn"])
     assert "qdrant" not in churn["components"] and "kafka" not in churn["components"]
+
+
+def test_a_private_scenario_never_reaches_the_generated_docs(tmp_path: Path) -> None:
+    import shutil
+
+    root = tmp_path / "repo"
+    shutil.copytree(ROOT / "docs", root / "docs")
+    (root / "scenarios").mkdir()
+    for slug in ("water_reservoirs_drought", "titanic"):
+        shutil.copytree(
+            ROOT / "scenarios" / slug, root / "scenarios" / slug, ignore=shutil.ignore_patterns("sample_data")
+        )
+    raw = yaml.safe_load((ROOT / "scenarios/water_reservoirs_drought/scenario.yaml").read_text())
+    raw.update(slug="private_secret_basin", industry="private", title="Secret Basin Watch")
+    (root / "scenarios" / "private_secret_basin").mkdir()
+    (root / "scenarios" / "private_secret_basin" / "scenario.yaml").write_text(yaml.safe_dump(raw))
+    texts = _generator().tutorial_docs(root).values()
+    assert any("water_reservoirs_drought" in t for t in texts)
+    assert not any("private_secret_basin" in t or "Secret Basin Watch" in t for t in texts)

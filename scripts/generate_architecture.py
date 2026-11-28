@@ -70,7 +70,9 @@ def tutorial_docs(root: Path = ROOT, generated: dict[Path, str] | None = None) -
         text = generated[path] if path in generated else path.read_text(encoding="utf-8")
         for i, piece in enumerate(split_markdown(rel, text), start=1):
             out[folder / f"{stem}--{i:02d}.md"] = piece
-    components = scenario_components_markdown(load_all(root / "scenarios"))
+    # A private scenario (domain `private`, a git-ignored folder) stays on its machine: never in committed docs.
+    shipped = [d for d in load_all(root / "scenarios") if d.industry != "private"]
+    components = scenario_components_markdown(shipped)
     for i, piece in enumerate(split_markdown("generated from every scenario.yaml", components), start=1):
         out[folder / f"scenario-components--{i:02d}.md"] = piece
     return out

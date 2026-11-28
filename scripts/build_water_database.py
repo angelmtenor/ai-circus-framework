@@ -11,6 +11,7 @@ ai_circus_shared.readonly_sql, which allows only these tables.
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import json
 import shutil
@@ -22,8 +23,17 @@ import pandas as pd
 import yaml
 from training.core.storage_series import build_series
 
-SCENARIO = Path(__file__).resolve().parent.parent / "scenarios" / "water_reservoirs_drought"
-OUT = SCENARIO / "sample_data" / "water.sqlite.gz"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def scenario_dir() -> Path:
+    """The scenario folder (`--scenario <slug>`; default the fictional basin): any basin with the same file layout."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--scenario", default="water_reservoirs_drought", help="folder name under scenarios/")
+    path = ROOT / "scenarios" / parser.parse_args().scenario
+    if not (path / "config" / "systems.yaml").is_file():
+        raise SystemExit(f"{path} has no config/systems.yaml")
+    return path
 
 SCHEMA = """
 CREATE TABLE systems (id TEXT PRIMARY KEY, name TEXT, capacity_hm3 REAL);
@@ -44,12 +54,14 @@ def _rows(df: pd.DataFrame, columns: list[str]) -> list[tuple]:
 
 
 def main() -> None:
-    sample = SCENARIO / "sample_data"
+    scenario = scenario_dir()
+    out_path = scenario / "sample_data" / "water.sqlite.gz"
+    sample = scenario / "sample_data"
     meta = json.loads((sample / "reservoirs.json").read_text())
-    systems = yaml.safe_load((SCENARIO / "config" / "systems.yaml").read_text())["systems"]
+    systems = yaml.safe_load((scenario / "config" / "systems.yaml").read_text())["systems"]
     readings = pd.read_parquet(sample / "reservoir_readings.parquet")
     flags = pd.read_parquet(sample / "dq_flags.parquet")
-    table, _ = build_series(SCENARIO)
+    table, _ = build_series(scenario)
     table = table[table["y"].notna()]
 
     work = Path(tempfile.mkdtemp()) / "water.sqlite"
@@ -78,12 +90,12 @@ def main() -> None:
     con.commit()
     con.execute("VACUUM")
     for name in ("systems", "reservoirs", "readings", "storage_daily", "dq_flags"):
-        print(name, con.execute(f"SELECT count(*) FROM {name}").fetchone()[0])  # noqa: S608 - fixed names
+        print(name, con.execute(f"SELECT count(*) FROM {name}").fetchone()[0])
     con.close()
     # Committed compressed (the assistant unpacks it once); mtime 0 and no name keep the bytes reproducible.
-    with work.open("rb") as raw, OUT.open("wb") as out, gzip.GzipFile("", "wb", 9, out, 0) as packed:
+    with work.open("rb") as raw, out_path.open("wb") as out, gzip.GzipFile("", "wb", 9, out, 0) as packed:
         shutil.copyfileobj(raw, packed)
-    print(f"{OUT} {OUT.stat().st_size / 1e6:.1f} MB (unpacked {work.stat().st_size / 1e6:.1f} MB)")
+    print(f"{out_path} {out_path.stat().st_size / 1e6:.1f} MB (unpacked {work.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":

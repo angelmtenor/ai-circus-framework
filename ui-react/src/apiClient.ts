@@ -2237,6 +2237,8 @@ export type DroughtControlRoom = {
   as_of: string;
   plan_title: string;
   hysteresis_days: number;
+  // The long drought the replay jumps to, when the scenario names one (config/data_sources.yaml).
+  drought_years?: [number, number] | null;
   states: DroughtStateSpec[];
   systems: DroughtSystem[];
   reservoirs: DroughtReservoir[];

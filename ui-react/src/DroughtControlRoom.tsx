@@ -7,6 +7,7 @@
  * - the basin map coloured by each reservoir's storage band, and the selected series on a chart with the plan's
  *   thresholds behind it;
  * - a what-if (rainfall scenario, demand savings, horizon) and the least restrictive package of measures;
+ * - this year against last year, the 5- and 10-year means and the range since the history starts (same weeks);
  * - what drives the forecast, the data-quality flags (readings as published next to the cleaned series), the plan
  *   and the weekly bulletin.
  *
@@ -36,7 +37,8 @@ import {
   type ScenarioSummary,
 } from "./apiClient";
 import { config } from "./config";
-import { BarList, CHART_COLORS } from "./charts";
+import { BarList, CHART_COLORS, StatTile } from "./charts";
+import { season as seasonOf, seasonLine, weekDate } from "./droughtSeason";
 import { SeriesMap, TimeChart, type TimeLine, type TimeZone } from "./ForecastViews";
 import { seriesLines } from "./forecastLogic";
 import { NumberSlider } from "./controls";
@@ -134,6 +136,8 @@ export function DroughtControlRoom({ scenario, accessToken }: { scenario: Scenar
         if (!live) return;
         setRoom(r);
         setForecast(f);
+        // Open on the first supply system unless the selection already names one of this scenario's series.
+        setSelected((s) => (r.systems.some((x) => x.id === s) || r.reservoirs.some((x) => x.id === s) ? s : (r.systems[0]?.id ?? s)));
       })
       .catch((e: Error) => live && setError(e.message));
     droughtHistory(base, scenario.slug, accessToken)
@@ -153,7 +157,7 @@ export function DroughtControlRoom({ scenario, accessToken }: { scenario: Scenar
   }, [running, last]);
 
   const systemOf = useMemo(() => new Map((room?.reservoirs ?? []).map((r) => [r.id, r.system])), [room]);
-  const systemId = room?.systems.some((s) => s.id === selected) ? selected : (systemOf.get(selected) ?? "central");
+  const systemId = room?.systems.some((s) => s.id === selected) ? selected : (systemOf.get(selected) ?? room?.systems[0]?.id ?? selected);
   const names = useMemo(
     () => new Map<string, string>([...(room?.systems ?? []).map((s) => [s.id, s.name] as const), ...(room?.reservoirs ?? []).map((r) => [r.id, r.name] as const)]),
     [room],
@@ -276,7 +280,11 @@ export function DroughtControlRoom({ scenario, accessToken }: { scenario: Scenar
                   <button className="btn-secondary" onClick={() => (running ? setPlaying(false) : startReplay())}>
                     <Icon name={running ? "pause" : "play"} size={12} /> {running ? "Pause" : "Play"}
                   </button>
-                  <button className="btn-secondary" onClick={() => jumpTo("2022-06")}>2022–24 drought</button>
+                  {room.drought_years && (
+                    <button className="btn-secondary" onClick={() => jumpTo(`${room.drought_years![0]}-06`)}>
+                      {room.drought_years[0]}–{String(room.drought_years[1]).slice(2)} drought
+                    </button>
+                  )}
                 </span>
               </div>
               <input
@@ -321,6 +329,7 @@ export function DroughtControlRoom({ scenario, accessToken }: { scenario: Scenar
         </div>
       </div>
 
+      {history && <SeasonCompare room={room} history={history} selected={selected} name={names.get(selected) ?? selected} />}
       <Outlook room={room} systemId={systemId} slug={scenario.slug} accessToken={accessToken} />
       <Drivers room={room} selected={selected} name={names.get(selected) ?? selected} />
       <Quality room={room} slug={scenario.slug} accessToken={accessToken} />
@@ -385,6 +394,57 @@ function SeriesChart({
 }
 
 /** What-if and measures for one supply system, through the toolkit's what_if and optimise_measures. */
+// This year against the same weeks of other years: last year, the 5- and 10-year means, and the range since the history
+// starts. One static SVG chart (TimeChart) and four tiles; nothing animates.
+function SeasonCompare({ room, history, selected, name }: { room: Room; history: DroughtHistory; selected: string; name: string }) {
+  const data = useMemo(() => seasonOf(history.dates, history.series[selected] ?? [], room.as_of), [history, selected, room.as_of]);
+  const zones = useMemo(() => zonesOf(room.states), [room.states]);
+  if (!data) return null;
+  const line = (key: string, label: string, values: (number | null)[], color: string, extra: Partial<TimeLine> = {}): TimeLine => ({
+    key,
+    label,
+    color,
+    ...seasonLine(data, values),
+    ...extra,
+  });
+  const lines: TimeLine[] = [
+    line("mean10", "10-year mean", data.mean10, CHART_COLORS.text, { dashed: true }),
+    line("mean5", "5-year mean", data.mean5, CHART_COLORS.purple, { dashed: true }),
+    line("last", String(data.year - 1), data.lastYear, CHART_COLORS.amber),
+    line("current", String(data.year), data.current, CHART_COLORS.accent, { width: 3 }),
+  ];
+  const both = data.low.map((lo, w) => (lo !== null && data.high[w] !== null ? w : -1)).filter((w) => w >= 0);
+  const band = {
+    key: "range",
+    ds: both.map((w) => weekDate(data.year, w)),
+    lower: both.map((w) => data.low[w]!),
+    upper: both.map((w) => data.high[w]!),
+    opacity: 0.12,
+    color: CHART_COLORS.text,
+  };
+  const t = data.today;
+  const vs = (ref: number | null) => (t.current === null || ref === null ? undefined : `today ${signed(t.current - ref)} pp`);
+  return (
+    <section className="panel-card drought-season">
+      <div className="forecast-head">
+        <h3>{name}: compared with other years</h3>
+        <span className="panel-hint">Same week of the year, weekly points</span>
+      </div>
+      <div className="kpi-row">
+        <StatTile label={`This week, ${data.year}`} value={pct(t.current)} highlight />
+        <StatTile label="A year ago" value={pct(t.lastYear)} sub={vs(t.lastYear)} />
+        <StatTile label="5-year mean" value={pct(t.mean5)} sub={vs(t.mean5)} />
+        <StatTile label="10-year mean" value={pct(t.mean10)} sub={vs(t.mean10)} />
+      </div>
+      <TimeChart lines={lines} bands={[band]} zones={zones} yDomain={[0, 110]} frequency="W" yLabel="Stored water (% of capacity)" height={280} />
+      <p className="panel-hint">
+        The shaded band is the lowest and highest storage of each week from {data.firstYear} to {data.year - 1}; the means are of the
+        5 and 10 years before {data.year}. Behind the lines, the plan's states.
+      </p>
+    </section>
+  );
+}
+
 function Outlook({ room, systemId, slug, accessToken }: { room: Room; systemId: string; slug: string; accessToken: string | null }) {
   const system = room.systems.find((s) => s.id === systemId)!;
   const [scenario, setScenario] = useState<DroughtScenario>("dry");

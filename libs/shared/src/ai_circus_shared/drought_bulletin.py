@@ -96,13 +96,22 @@ def build(
     system_names: Mapping[str, str],
     dq_notes: Mapping[str, Sequence[str]],
     attribution: Sequence[str],
+    banner: str | None = None,
 ) -> str:
-    """The bulletin. `forecasts` maps system id -> horizon -> {p10, p50, p90} (the same the outlooks came from)."""
+    """The bulletin. `forecasts` maps system id -> horizon -> {p10, p50, p90} (the same the outlooks came from).
+    `banner` replaces the built-in caveat under the title (a scenario on real data says so in its own words)."""
     if lang not in T or lang not in book.languages:
         raise ValueError(f"no bulletin in {lang!r}")
     t = T[lang]
     labels = {s.id: s.label[lang] for s in book.states}
-    out = [f"# {t['title']}", "", f"**{t['week'].format(day=week_of.isoformat())}**", "", f"> {t['banner']}", ""]
+    out = [
+        f"# {t['title']}",
+        "",
+        f"**{t['week'].format(day=week_of.isoformat())}**",
+        "",
+        f"> {banner or t['banner']}",
+        "",
+    ]
 
     out += [f"## {t['summary']}", "", t["head"], "|---|---|---|---|---|---|"]
     for o in outlooks:

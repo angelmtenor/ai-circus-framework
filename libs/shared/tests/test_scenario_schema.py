@@ -2053,3 +2053,24 @@ def test_a_tabular_door_exposes_model_tools_and_drought_tools_only_with_the_tool
     assert all(
         view.mcp is None for slug, view in insurance.model_views().items() if "~" in slug
     )  # the door is the scenario's
+
+
+# ---- private scenarios (a git-ignored scenarios/private_*/ folder) ------------------------------------------------
+def test_a_private_scenario_needs_the_git_ignored_slug_prefix_and_only_it_may_use_it() -> None:
+    from pathlib import Path
+
+    import yaml as _yaml
+
+    raw = _yaml.safe_load((Path(__file__).parents[3] / "scenarios/water_reservoirs_drought/scenario.yaml").read_text())
+    private = {**raw, "slug": "private_demo_basin", "industry": "private"}
+    assert ScenarioDefinition.model_validate(private).industry == "private"
+    with pytest.raises(ValidationError, match="private_"):
+        ScenarioDefinition.model_validate({**raw, "slug": "demo_basin", "industry": "private"})
+    with pytest.raises(ValidationError, match="private_"):
+        ScenarioDefinition.model_validate({**raw, "slug": "private_demo_basin"})
+
+
+def test_the_private_prefix_is_what_gitignore_leaves_out() -> None:
+    from pathlib import Path
+
+    assert "scenarios/private_*/" in (Path(__file__).parents[3] / ".gitignore").read_text().splitlines()

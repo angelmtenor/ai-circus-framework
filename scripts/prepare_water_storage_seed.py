@@ -13,6 +13,7 @@ run it again and the bytes are identical.
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import shutil
 import tempfile
@@ -21,12 +22,23 @@ from pathlib import Path
 import pandas as pd
 from training.core.storage_series import build_series
 
-SCENARIO = Path(__file__).resolve().parent.parent / "scenarios" / "water_reservoirs_drought"
-OUT = SCENARIO / "sample_data" / "water_storage_daily.csv.gz"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def scenario_dir() -> Path:
+    """The scenario folder (`--scenario <slug>`; default the fictional basin): any basin with the same file layout."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--scenario", default="water_reservoirs_drought", help="folder name under scenarios/")
+    path = ROOT / "scenarios" / parser.parse_args().scenario
+    if not (path / "config" / "systems.yaml").is_file():
+        raise SystemExit(f"{path} has no config/systems.yaml")
+    return path
 
 
 def main() -> None:
-    table, notes = build_series(SCENARIO)
+    scenario = scenario_dir()
+    out_path = scenario / "sample_data" / "water_storage_daily.csv.gz"
+    table, notes = build_series(scenario)
     table = table.sort_values(["series", "day"]).reset_index(drop=True)
     empty = int(table["y"].isna().sum())
     grouped = table.groupby("series", sort=False)
@@ -46,10 +58,10 @@ def main() -> None:
     out = out.sort_values(["series", "date"], kind="stable")
     work = Path(tempfile.mkdtemp()) / "seed.csv"
     out.to_csv(work, index=False)
-    with work.open("rb") as raw, OUT.open("wb") as handle, gzip.GzipFile("", "wb", 9, handle, 0) as packed:
+    with work.open("rb") as raw, out_path.open("wb") as handle, gzip.GzipFile("", "wb", 9, handle, 0) as packed:
         shutil.copyfileobj(raw, packed)
-    print(f"{OUT}: {len(out)} rows, {out['series'].nunique()} series, {empty} empty days carried forward, "
-          f"{OUT.stat().st_size / 1e6:.1f} MB; cleaning {notes['cleaning']}")  # fmt: skip
+    print(f"{out_path}: {len(out)} rows, {out['series'].nunique()} series, {empty} empty days carried forward, "
+          f"{out_path.stat().st_size / 1e6:.1f} MB; cleaning {notes['cleaning']}")  # fmt: skip
 
 
 if __name__ == "__main__":
