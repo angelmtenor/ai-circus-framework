@@ -19,6 +19,7 @@ from typing import Any
 
 import pandas as pd
 import yaml
+from ai_circus_shared.drought_outlook import Presentation
 
 from training.core.mlflow_tracking import log_report_run
 from training.core.quantile_forecast import (
@@ -61,6 +62,7 @@ def run(scenario_dir: Path, config: QuantileConfig, *, tracking_uri: str | None 
     # The drought the report looks at on its own: `drought_years: [first, last]` in config/data_sources.yaml.
     sources = yaml.safe_load((scenario_dir / "config" / "data_sources.yaml").read_text())
     first, last = sources.get("drought_years") or (0, -1)
+    presentation = Presentation.model_validate(sources.get("presentation") or {})
     in_drought = results["year"].between(first, last)
     overall = summarise(results)
     tolerance = BARS["coverage_tolerance_pp"] / 100
@@ -87,6 +89,7 @@ def run(scenario_dir: Path, config: QuantileConfig, *, tracking_uri: str | None 
 
     fitted = fit(frame, config, target_before=last_day + pd.Timedelta(days=1))
     report: dict[str, Any] = {
+        "banner": presentation.banner.get("en", BANNER),
         "drought_weak_spots": weak,
         "generated": datetime.now(UTC).date().isoformat(),
         "data_range": [str(frame["day"].min().date()), str(last_day.date())],
@@ -116,11 +119,11 @@ def run(scenario_dir: Path, config: QuantileConfig, *, tracking_uri: str | None 
         "origin": str(last_day.date()),
         "horizons": list(config.horizons),
         "series": latest_forecast(frame, fitted),
-        "note": "Illustrative decision support on synthetic data. Not an operational tool.",
+        "note": f"{presentation.note} Not an operational tool.",
     }
     recorded = log_report_run(
         tracking_uri,
-        scenario_slug="water_reservoirs_drought",
+        scenario_slug=scenario_dir.name,
         run_name=f"quantile-backtest/{report['generated']}",
         params={
             "horizons": ",".join(map(str, config.horizons)),
@@ -159,7 +162,7 @@ def markdown(report: dict[str, Any]) -> str:
     out = [
         "# Backtest report: storage forecast",
         "",
-        f"> {BANNER}",
+        f"> {report.get('banner', BANNER)}",
         "",
         f"Generated {report['generated']} from the committed snapshot ({report['data_range'][0]} to "
         f"{report['data_range'][1]}). Regenerate with `scripts/backtest_water_forecast.py`.",

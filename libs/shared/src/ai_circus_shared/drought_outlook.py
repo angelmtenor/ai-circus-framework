@@ -12,6 +12,8 @@ from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from ai_circus_shared.decision_support import Forecast, Scenario, evaluate, optimise
 from ai_circus_shared.rulebook import Rulebook
 from ai_circus_shared.threshold_states import crossing_range, run_states
@@ -32,6 +34,31 @@ def _transitions(days: Sequence[date], states: Sequence[str | None]) -> list[dic
     return out[-MAX_TRANSITIONS:]
 
 
+DEFAULT_NOTE = "Illustrative decision support on synthetic data."
+
+
+class Presentation(BaseModel):
+    """How a drought-watch scenario speaks about itself: `config/data_sources.yaml` → `presentation:`.
+
+    The defaults are the fictional Riverbend basin's (synthetic data). A basin on real, published data states its own
+    owner, caveat and banner instead, so no tool, report or bulletin calls real readings synthetic.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    owner: str = Field(default="Riverbend Water Authority (fictional)", max_length=200)
+    # The caveat every tool result and outlook carries (a sentence; "A person decides." is appended where it fits).
+    note: str = Field(default=DEFAULT_NOTE, max_length=300)
+    # The line under a bulletin's or backtest report's title, per language; a missing language keeps the built-in one.
+    banner: dict[str, str] = Field(default_factory=dict)
+    # Who the assistant works for and on what data, completing "You are the drought-watch assistant of ...".
+    assistant: str = Field(
+        default="the fictional Riverbend Water Authority, a reference implementation on synthetic reservoir data "
+        "from a simulated, unvalidated feed",
+        max_length=500,
+    )
+
+
 def outlook(
     book: Rulebook,
     system_id: str,
@@ -41,9 +68,11 @@ def outlook(
     what_if_horizon: int = 90,
     optimise_horizon: int = 180,
     target: float = 0.10,
+    note: str = DEFAULT_NOTE,
 ) -> dict[str, Any]:
     """`observed` is the indicator per day, oldest first (None where unpublished); `forecast` maps a horizon in days
-    to its p10/p50/p90 for the same indicator."""
+    to its p10/p50/p90 for the same indicator. `note` is the caveat stored with the result (the scenario's own:
+    `config/data_sources.yaml` → `presentation.note`)."""
     model = book.state_model()
     ids = model.ids()
     days = [d for d, _ in observed]
@@ -132,7 +161,7 @@ def outlook(
             "emergency_threshold_pct": emergency_threshold,
             **recommendation.model_dump(),
         },
-        "note": "Illustrative decision support on synthetic data. A person decides.",
+        "note": f"{note} A person decides.",
     }
 
 

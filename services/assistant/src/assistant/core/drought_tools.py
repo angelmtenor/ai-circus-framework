@@ -35,6 +35,7 @@ import httpx
 import yaml
 from ai_circus_shared.decision_support import Package, evaluate, optimise
 from ai_circus_shared.drought_bulletin import build as build_bulletin
+from ai_circus_shared.drought_outlook import Presentation
 from ai_circus_shared.drought_outlook import outlook as compute_outlook
 from ai_circus_shared.readonly_sql import ReadOnlyDatabase, SqlRefusedError, unpack
 from ai_circus_shared.rulebook import Paragraph, Rulebook, load, paragraphs
@@ -87,16 +88,32 @@ class DroughtToolkit:
         self.backtest = json.loads((scenario_dir / "backtest.json").read_text())
         sources = yaml.safe_load((scenario_dir / "config" / "data_sources.yaml").read_text())
         self.attribution: list[str] = sources["attribution"]
+        # How the scenario speaks about itself: a fictional basin on synthetic data by default, a real basin's own
+        # caveats when its config says so (docs/scenarios/water_reservoirs_drought_guide.md, "Another basin").
+        presentation = Presentation.model_validate(sources.get("presentation") or {})
+        self.owner = presentation.owner
+        self.note = presentation.note
+        self.banners = presentation.banner
+        self.assistant_intro = presentation.assistant
         systems = yaml.safe_load((scenario_dir / "config" / "systems.yaml").read_text())
         meta = json.loads((scenario_dir / "sample_data" / "reservoirs.json").read_text())
         self.system_names: dict[str, str] = {s["id"]: s["name"] for s in systems["systems"]}
         self.reservoir_names: dict[str, str] = {rid: m["name"] for rid, m in meta.items()}
         self.members: dict[str, list[str]] = {s["id"]: list(s["reservoirs"]) for s in systems["systems"]}
+        # A reservoir's own system: the snapshot's `system_id` (a total that overlaps every system is `primary: false`
+        # in systems.yaml and is never a reservoir's system), else the first system that lists it.
+        first = {rid: s["id"] for s in reversed(systems["systems"]) for rid in s["reservoirs"]}
+        self.system_of: dict[str, str] = {rid: m.get("system_id") or first[rid] for rid, m in meta.items()}
+        # The long drought the replay jumps to (`drought_years: [first, last]`), when the scenario names one.
+        years = sources.get("drought_years") or []
+        self.drought_years: list[int] | None = [int(y) for y in years] if len(years) == 2 else None
         self._aliases = {
             **{k.lower(): k for k in {**self.system_names, **self.reservoir_names}},
             **{v.lower(): k for k, v in {**self.system_names, **self.reservoir_names}.items()},
         }
-        cache = cache_dir or Path(tempfile.gettempdir()) / "ai-circus-drought-watch"
+        # One folder per scenario: every drought scenario ships a `water.sqlite.gz`, and a shared folder would hand one
+        # scenario's SQL tool another scenario's database.
+        cache = (cache_dir or Path(tempfile.gettempdir()) / "ai-circus-drought-watch") / scenario_dir.name
         self.db = ReadOnlyDatabase(unpack(scenario_dir / "sample_data" / "water.sqlite.gz", cache), TABLES)
         self.as_of = date.fromisoformat(next(iter(self.outlooks.values()))["as_of"])
         self._forecast_by_series = {s["series"]: s for s in self.forecast["series"]}
@@ -142,7 +159,7 @@ class DroughtToolkit:
         view.forecast = {**self.forecast, "origin": self.as_of.isoformat(), "series": series}
         view._forecast_by_series = {s["series"]: s for s in series}
         view.outlooks = {
-            sid: compute_outlook(self.book, sid, self._observed(sid), view._forecast_of(sid))
+            sid: compute_outlook(self.book, sid, self._observed(sid), view._forecast_of(sid), note=self.note)
             for sid in self.system_names
         }
         view.forecast_source = {
@@ -373,7 +390,6 @@ class DroughtToolkit:
         storage and state, its quality flags over the last 30 days, and what drives each forecast.
         """
         model = self.book.state_model()
-        system_of = {rid: sid for sid, members in self.members.items() for rid in members}
         since = (self.as_of - timedelta(days=29)).isoformat()
         flagged = dict(
             self._read(
@@ -394,6 +410,7 @@ class DroughtToolkit:
             "as_of": self.as_of.isoformat(),
             "plan_title": self.book.title["en"],
             "hysteresis_days": self.book.hysteresis_days,
+            "drought_years": self.drought_years,
             "states": [
                 {
                     "id": spec.id,
@@ -418,7 +435,7 @@ class DroughtToolkit:
                 {
                     "id": rid,
                     "name": name,
-                    "system": system_of[rid],
+                    "system": self.system_of[rid],
                     "current_pct": self._forecast_by_series[rid]["current_pct"],
                     "state": model.classify(self._forecast_by_series[rid]["current_pct"]),
                     "flags_30d": flagged.get(rid, 0),
@@ -431,7 +448,7 @@ class DroughtToolkit:
             },
             "attribution": self.attribution,
             "forecast_source": self.forecast_source,
-            "note": "Illustrative decision support on synthetic data. A reservoir's state is its own storage against "
+            "note": f"{self.note} A reservoir's state is its own storage against "
             "the plan's thresholds; the plan's state applies to a supply system. A person decides.",
         }
 
@@ -551,7 +568,7 @@ class DroughtToolkit:
                 {"citation": p.citation, "article_title": p.title, "text": p.text, "state": p.state}
                 for _, p in scored[:top_k]
             ],
-            "note": "Fictional plan inspired by typical drought plans. Quote the citation with the text.",
+            "note": f"{self.book.disclaimer[lang]} Quote the citation with the text.",
         }
 
     def dq_report(self, reservoir: str, start: date | None = None, end: date | None = None) -> dict[str, Any]:
@@ -626,6 +643,7 @@ class DroughtToolkit:
             system_names=self.system_names,
             dq_notes=notes,
             attribution=self.attribution,
+            banner=self.banners.get(lang),
         )
         return {"week_of": monday.isoformat(), "language": lang, "markdown": text}
 
@@ -858,8 +876,7 @@ def drought_system_prompt(toolkit: DroughtToolkit) -> str:
         f"{s.id} (from {s.min_pct:g} %)" if s.min_pct is not None else f"{s.id} (below)" for s in toolkit.book.states
     )
     return (
-        "\n\nYou are the drought-watch assistant of the fictional Riverbend Water Authority, a reference "
-        "implementation on synthetic reservoir data from a simulated, unvalidated feed. You support planning and "
+        f"\n\nYou are the drought-watch assistant of {toolkit.assistant_intro}. You support planning and "
         "communication; you decide nothing and declare no drought state.\n"
         "RULES\n"
         "1. Never state a number you did not get from a tool in this conversation. If you need a figure, call the "
@@ -875,4 +892,6 @@ def drought_system_prompt(toolkit: DroughtToolkit) -> str:
         "7. Answer in the user's language. The plan exists in English and Spanish: quote it from the tool, and "
         "translate yourself if the user writes another language, keeping the citation.\n"
         f"States, best to worst: {states}. Storage % is the capacity-weighted share of a supply system.\n"
+        f"The latest published readings are of {toolkit.as_of.isoformat()}: 'today' and 'now' mean that date, never "
+        "your own idea of the date, and 'a year ago' means the same day one year earlier.\n"
     )

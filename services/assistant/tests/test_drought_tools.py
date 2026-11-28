@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections import Counter
 from datetime import date
 from itertools import pairwise
@@ -351,3 +352,72 @@ def tempfile_module() -> Any:
     import tempfile
 
     return tempfile
+
+
+# ---- how a scenario speaks about itself (config/data_sources.yaml → presentation) ---------------------------------
+def test_the_prompt_anchors_today_to_the_latest_readings(toolkit: DroughtToolkit) -> None:
+    assert f"The latest published readings are of {toolkit.as_of.isoformat()}" in drought_system_prompt(toolkit)
+
+
+def test_default_presentation_is_the_fictional_basin(toolkit: DroughtToolkit) -> None:
+    assert "fictional Riverbend Water Authority" in drought_system_prompt(toolkit)
+    assert toolkit.owner == "Riverbend Water Authority (fictional)"
+    assert toolkit.control_room()["note"].startswith("Illustrative decision support on synthetic data.")
+    assert toolkit.control_room()["drought_years"] == [2022, 2024]
+
+
+def test_a_real_basin_states_its_own_caveats(tmp_path: Path) -> None:
+    copy = tmp_path / "real_basin"
+    shutil.copytree(SCENARIO, copy)
+    sources = yaml.safe_load((copy / "config" / "data_sources.yaml").read_text())
+    sources["presentation"] = {
+        "owner": "A demo on open data",
+        "note": "Decision support on real open data.",
+        "banner": {"en": "Real open data, published unvalidated."},
+        "assistant": "a demo over real open reservoir data",
+    }
+    sources.pop("drought_years")
+    (copy / "config" / "data_sources.yaml").write_text(yaml.safe_dump(sources))
+    real = DroughtToolkit(copy, cache_dir=tmp_path / "cache")
+
+    prompt = drought_system_prompt(real)
+    assert "a demo over real open reservoir data" in prompt and "Riverbend" not in prompt
+    room = real.control_room()
+    assert room["note"].startswith("Decision support on real open data.") and "synthetic" not in room["note"]
+    assert room["drought_years"] is None
+    bulletin = real.bulletin(None, "en")["markdown"]
+    assert "> Real open data, published unvalidated." in bulletin and "synthetic" not in bulletin
+    # a language the banner does not give keeps the built-in line
+    assert "datos sintéticos" in real.bulletin(None, "es")["markdown"]
+    # the plan's own disclaimer, not a fixed sentence about a fictional plan
+    assert real.search_rulebook("emergency")["note"].startswith(real.book.disclaimer["en"])
+    # a recomputed outlook (the tenant's own forecast) carries the same caveat
+    served = {
+        "series": {
+            s["series"]: {"origin": real.as_of.isoformat(), "current_pct": s["current_pct"], "horizons": s["horizons"]}
+            for s in real.forecast["series"]
+        }
+    }
+    view = real.with_forecast(served)
+    assert view is not real
+    assert all(o["note"].startswith("Decision support on real open data.") for o in view.outlooks.values())
+
+
+def test_two_drought_scenarios_never_share_a_database(toolkit: DroughtToolkit, tmp_path: Path) -> None:
+    other = tmp_path / "another_basin"
+    shutil.copytree(SCENARIO, other)
+    shared = tmp_path / "cache"
+    first, second = DroughtToolkit(SCENARIO, cache_dir=shared), DroughtToolkit(other, cache_dir=shared)
+    assert first.db.path != second.db.path
+    assert first.db.path.parent.name == SCENARIO.name and second.db.path.parent.name == "another_basin"
+
+
+def test_each_reservoir_belongs_to_its_own_system(toolkit: DroughtToolkit) -> None:
+    meta = json.loads((SCENARIO / "sample_data" / "reservoirs.json").read_text())
+    room = toolkit.control_room()
+    assert {r["id"]: r["system"] for r in room["reservoirs"]} == {rid: m["system_id"] for rid, m in meta.items()}
+
+
+def test_bulletin_pdf_names_its_author() -> None:
+    pdf = render("# Title\n\nText.", title="T", author="A demo on open data")
+    assert b"A demo on open data" in pdf

@@ -460,7 +460,7 @@ def bulletin_endpoint(
         result = toolkit.bulletin(None, lang)
     except ToolError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    pdf = render_pdf(result["markdown"], title=f"{definition.title} ({result['week_of']})")
+    pdf = render_pdf(result["markdown"], title=f"{definition.title} ({result['week_of']})", author=toolkit.owner)
     return Response(
         content=pdf,
         media_type="application/pdf",

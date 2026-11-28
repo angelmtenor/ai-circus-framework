@@ -27,8 +27,10 @@ def session() -> Session:
 def test_seed_scenarios_loads_all_repo_scenarios(session: Session) -> None:
     """Every scenarios/*/scenario.yaml in the repo seeds successfully."""
     slugs = seed_scenarios(session, SCENARIOS_DIR)
+    # A private scenario (a git-ignored scenarios/private_*/ folder) seeds too, but exists only on its machine.
+    shipped = {slug for slug in slugs if not slug.startswith("private_")}
 
-    assert set(slugs) == {
+    assert shipped == {
         "churn",
         "mpm",
         "supply_chain",
@@ -229,7 +231,8 @@ def test_seed_scenarios_auto_grants_admin_org_every_scenario(session: Session) -
     seed_scenarios(session, SCENARIOS_DIR)
 
     admin_slugs = {e.scenario_slug for e in session.query(Entitlement).filter_by(org_id=ADMIN_ORG_ID)}
-    assert admin_slugs == {
+    # A private scenario on this machine is granted too; only the shipped ones are pinned here.
+    assert {slug for slug in admin_slugs if not slug.startswith("private_")} == {
         "churn",
         "mpm",
         "supply_chain",
@@ -282,8 +285,10 @@ def test_seed_scenarios_is_idempotent(session: Session) -> None:
     seed_scenarios(session, SCENARIOS_DIR)
     seed_scenarios(session, SCENARIOS_DIR)
 
-    assert session.query(Scenario).count() == 36
-    assert session.query(Entitlement).filter_by(org_id=ADMIN_ORG_ID).count() == 36
+    # Private scenarios (git-ignored scenarios/private_*/) seed too, but only on their machine.
+    private = len(list(SCENARIOS_DIR.glob("private_*/scenario.yaml")))
+    assert session.query(Scenario).count() == 36 + private
+    assert session.query(Entitlement).filter_by(org_id=ADMIN_ORG_ID).count() == 36 + private
     assert session.query(Entitlement).filter_by(org_id=ENGINEERING_DEMO_ORG_ID).count() == 3
 
 

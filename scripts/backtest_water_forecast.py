@@ -10,6 +10,7 @@ when MLFLOW_TRACKING_URI is set (best effort, never fails the script).
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -17,18 +18,29 @@ from pathlib import Path
 from training.core.quantile_forecast import QuantileConfig
 from training.core.storage_report import markdown, run
 
-SCENARIO = Path(__file__).resolve().parent.parent / "scenarios" / "water_reservoirs_drought"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def scenario_dir() -> Path:
+    """The scenario folder (`--scenario <slug>`; default the fictional basin): any basin with the same file layout."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--scenario", default="water_reservoirs_drought", help="folder name under scenarios/")
+    path = ROOT / "scenarios" / parser.parse_args().scenario
+    if not (path / "config" / "systems.yaml").is_file():
+        raise SystemExit(f"{path} has no config/systems.yaml")
+    return path
 
 
 def main() -> None:
+    scenario = scenario_dir()
     out = run(
-        SCENARIO,
+        scenario,
         QuantileConfig(horizons=(7, 30, 90, 180), conformal=True),
         tracking_uri=os.environ.get("MLFLOW_TRACKING_URI"),
     )
-    (SCENARIO / "backtest.json").write_text(json.dumps(out["report"], indent=2) + "\n")
-    (SCENARIO / "backtest_report.md").write_text(markdown(out["report"]))
-    (SCENARIO / "forecast.json").write_text(json.dumps(out["forecast"], indent=2) + "\n")
+    (scenario / "backtest.json").write_text(json.dumps(out["report"], indent=2) + "\n")
+    (scenario / "backtest_report.md").write_text(markdown(out["report"]))
+    (scenario / "forecast.json").write_text(json.dumps(out["forecast"], indent=2) + "\n")
     print(json.dumps(out["report"]["acceptance"], indent=2))
 
 

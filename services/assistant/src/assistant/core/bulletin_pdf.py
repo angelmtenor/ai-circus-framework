@@ -35,7 +35,7 @@ def _inline(text: str) -> str:
     return _BOLD.sub(r"<b>\1</b>", escape(text))
 
 
-def render(markdown: str, *, title: str) -> bytes:
+def render(markdown: str, *, title: str, author: str = "Riverbend Water Authority (fictional)") -> bytes:
     """The bulletin markdown as PDF bytes."""
     styles = getSampleStyleSheet()
     body = ParagraphStyle("body", parent=styles["BodyText"], fontSize=9.5, leading=13)
@@ -102,7 +102,7 @@ def render(markdown: str, *, title: str) -> bytes:
 
     buffer = BytesIO()
     SimpleDocTemplate(
-        buffer, pagesize=A4, title=title, author="Riverbend Water Authority (fictional)", leftMargin=1.8 * cm,
+        buffer, pagesize=A4, title=title, author=author, leftMargin=1.8 * cm,
         rightMargin=1.8 * cm, topMargin=1.6 * cm, bottomMargin=1.6 * cm,
     ).build(story)  # fmt: skip
     return buffer.getvalue()

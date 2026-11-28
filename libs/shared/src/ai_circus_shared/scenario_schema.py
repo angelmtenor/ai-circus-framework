@@ -67,10 +67,12 @@ FeatureUI = Annotated[NumericFeatureUI | CategoricalFeatureUI | TextFeatureUI, F
 
 # The *domain* a scenario belongs to — a second, orthogonal axis to `kind`
 # (ML/RAG/form). Powers ui-react's "Domain" filter atop the scenario picker. Mostly
-# industries, plus two non-industry domains: `tutorial` (a didactic walkthrough of a
-# classic dataset, e.g. `titanic`) and `society_ethics` (social impact, fairness and
-# ethics). The YAML/DB key is still `industry` (the field predates the broader
-# meaning; renaming it would need a real DB migration for no behavioural gain).
+# industries, plus non-industry domains: `tutorial` (a didactic walkthrough of a
+# classic dataset, e.g. `titanic`), `society_ethics` (social impact, fairness and
+# ethics) and `private` (a scenario kept on one machine only, in a `scenarios/private_*/`
+# folder that .gitignore leaves out of the repository; shown with its own chip and left
+# out of every generated doc). The YAML/DB key is still `industry` (the field predates
+# the broader meaning; renaming it would need a real DB migration for no behavioural gain).
 # Closed set (not a free string) so a scenario.yaml typo fails fast at seed time
 # rather than silently creating an unfiltered domain nobody meant to add.
 Industry = Literal[
@@ -85,6 +87,7 @@ Industry = Literal[
     "general",
     "tutorial",
     "society_ethics",
+    "private",
 ]
 
 
@@ -3362,6 +3365,14 @@ class ScenarioDefinition(BaseModel):
             task = self.model.task_type if self.model is not None else None
             if "score_record" in self.mcp.expose and task not in ("classification", "regression"):
                 raise ValueError("mcp.expose: score_record scores one record, for a classifier or a regressor only.")
+        return self
+
+    @model_validator(mode="after")
+    def _private_stays_local(self) -> ScenarioDefinition:
+        """A private scenario lives in `scenarios/private_<...>/`, the folder pattern .gitignore leaves out, and only
+        a private scenario may use that prefix: the slug names the folder, so neither can slip into the repository."""
+        if (self.industry == "private") != self.slug.startswith("private_"):
+            raise ValueError("industry: private and a slug starting with 'private_' go together (see .gitignore).")
         return self
 
     @classmethod

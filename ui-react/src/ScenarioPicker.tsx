@@ -33,12 +33,19 @@ export const INDUSTRY_LABELS: Record<string, string> = {
   general: "General",
   tutorial: "Tutorials",
   society_ethics: "Society & Ethics",
+  private: "Private (this machine)",
 };
 
 // Domains that aren't industries — grouped separately in the Domain dropdown and
 // flagged with a chip on their scenario cards.
 const LEARNING_DOMAINS = new Set(["tutorial", "society_ethics"]);
-const DOMAIN_CHIPS: Record<string, string> = { tutorial: "Tutorial", society_ethics: "Society & Ethics" };
+// `private`: a scenario kept on one machine (scenarios/private_*/, left out of git), never a shipped one.
+const LOCAL_DOMAINS = new Set(["private"]);
+const DOMAIN_CHIPS: Record<string, string> = {
+  tutorial: "Tutorial",
+  society_ethics: "Society & Ethics",
+  private: "Private",
+};
 
 export function domainLabel(domain: string): string {
   return INDUSTRY_LABELS[domain] ?? domain.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
@@ -292,8 +299,12 @@ export function ScenarioPicker({
             >
               <option value="all">All domains</option>
               {[
-                { label: "Industries", keys: availableIndustries.filter((key) => !LEARNING_DOMAINS.has(key)) },
+                {
+                  label: "Industries",
+                  keys: availableIndustries.filter((key) => !LEARNING_DOMAINS.has(key) && !LOCAL_DOMAINS.has(key)),
+                },
                 { label: "Learning & society", keys: availableIndustries.filter((key) => LEARNING_DOMAINS.has(key)) },
+                { label: "This machine", keys: availableIndustries.filter((key) => LOCAL_DOMAINS.has(key)) },
               ]
                 .filter((group) => group.keys.length > 0)
                 .map((group) => (
