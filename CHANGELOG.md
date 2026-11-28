@@ -4,6 +4,29 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v0.69.0 — 2026-11-28
+
+### Added
+- **Private scenarios:** a scenario with `industry: private` lives in a `scenarios/private_*/` folder that `.gitignore`
+  leaves out of the repository (the schema ties the domain to the slug prefix, both ways). It seeds and runs like any
+  other on its machine, shows a *Private* chip and its own *This machine* group in the gallery's Domain filter, and
+  never reaches the generated architecture docs or the tutorial snapshot.
+- **The drought watch on any basin** ([water guide](docs/scenarios/water_reservoirs_drought_guide.md)): the four water
+  scripts take `--scenario <slug>` (the fictional basin stays the default and its files are byte-identical), and a
+  `presentation:` block in `config/data_sources.yaml` sets the owner, caveat, bulletin banner and assistant intro, so a
+  basin on real, published data never calls itself synthetic in a tool result, report, bulletin or PDF.
+- **Compared with other years** in the drought control room: the selected series this year against last year, the 5-
+  and 10-year means and the range since the history starts, week by week, with today's value next to each reference.
+- The control room's drought replay button comes from the scenario's `drought_years`, and the room opens on the
+  scenario's own first system.
+
+### Fixed
+- Two drought scenarios shared the SQL tool's unpacked database (both ship `water.sqlite.gz`), so one answered from the
+  other's data. Each scenario now unpacks into its own folder.
+- A reservoir listed by an overlapping total system (`primary: false`) took that total as its system; it keeps its own.
+- The drought assistant could take "today" to be its own idea of the date; its instructions now give the date of the
+  latest readings, and "a year ago" counts from it.
+
 ## v0.68.0 — 2026-11-23
 
 ### Added
