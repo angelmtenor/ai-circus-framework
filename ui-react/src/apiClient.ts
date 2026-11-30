@@ -789,6 +789,16 @@ export type ScenarioStory = {
   data_sources: StoryDataSource[];
   models: { model: string; question: string; used_by?: string | null }[];
   demo?: { minutes: number; steps: StoryDemoStep[] } | null;
+  // "From the field": a fictional scenario's anonymised origin in its author's own work (StoryFieldNote).
+  field_note?: StoryFieldNote | null;
+};
+
+export type StoryFieldNote = {
+  author: string;
+  role: string;
+  sector: string;
+  years?: string | null;
+  text: string;
 };
 
 export type TimeSeriesConfig = {

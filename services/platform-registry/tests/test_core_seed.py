@@ -67,6 +67,8 @@ def test_seed_scenarios_loads_all_repo_scenarios(session: Session) -> None:
         "insurance_portfolio",
         "financial_crime_desk",
         "water_reservoirs_drought",
+        "pv_diffusion_tube_maintenance",
+        "power_quality_audit",
     }
     churn = session.get(Scenario, "churn")
     assert churn.kind == "tabular_ml"
@@ -269,6 +271,8 @@ def test_seed_scenarios_auto_grants_admin_org_every_scenario(session: Session) -
         "financial_crime_desk",
         "water_reservoirs_drought",
         "framework_architecture",
+        "pv_diffusion_tube_maintenance",
+        "power_quality_audit",
     }
 
 
@@ -287,8 +291,8 @@ def test_seed_scenarios_is_idempotent(session: Session) -> None:
 
     # Private scenarios (git-ignored scenarios/private_*/) seed too, but only on their machine.
     private = len(list(SCENARIOS_DIR.glob("private_*/scenario.yaml")))
-    assert session.query(Scenario).count() == 36 + private
-    assert session.query(Entitlement).filter_by(org_id=ADMIN_ORG_ID).count() == 36 + private
+    assert session.query(Scenario).count() == 38 + private
+    assert session.query(Entitlement).filter_by(org_id=ADMIN_ORG_ID).count() == 38 + private
     assert session.query(Entitlement).filter_by(org_id=ENGINEERING_DEMO_ORG_ID).count() == 3
 
 

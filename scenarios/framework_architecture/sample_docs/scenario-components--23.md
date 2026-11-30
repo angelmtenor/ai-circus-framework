@@ -1,21 +1,25 @@
-# What each scenario is built from - Sede Electrónica — Official Tax Forms (sede_electronica, assisted_form)
+# What each scenario is built from - Diffusion Tube Maintenance (PV cells) (pv_diffusion_tube_maintenance, tabular_ml)
 
 Source: generated from every scenario.yaml (this repository)
 
-A Spanish-style electronic office: describe your procedure or upload your documents, and the assistant picks the right official model, reads your ID and certificates, fills every numbered box, checks DNI and IBAN, and files it with a PDF receipt.
+Decides when to stop a low-pressure phosphorus diffusion tube for preventive or predictive maintenance, before its next loads make the following process step fail — from tube state, sheet-resistance SPC drift and equipment health. A fictional cell line, inspired by the author's own process-engineering work.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.
 - LLM providers (infra): The active LLM answers the chat.
-- SeaweedFS (data): Each submission, by tenant and user.
+- SeaweedFS (data): The dataset and the trained model, under the tenant's prefix.
 - PostgreSQL (data): Holds tenants, entitlements and chat history.
 - Valkey (data): The gateway's rate-limit and budget counters.
-- Qdrant (data): The tenant's collection of passages.
-- etl-vectorize (data): Chunks and embeds the documents into the tenant's collection.
+- etl-tabular (data): Cleans the dataset.
+- training (data): Trains each of its 2 models and picks the winner by its metric.
 - ui-react (consumption): Draws the workspace from this scenario.yaml: Overview, data, model and showpiece tabs.
-- form-agent (consumption): Fills the form through conversation, validates it and prints the PDF.
+- prediction (consumption): Serves the 2 models with SHAP explanations for every tab.
+- assistant (consumption): The chat: answers from the model's tools, never from memory.
 - Traefik (gateway): Routes the browser's calls to each service by hostname.
 - Keycloak (gateway): Signs the user in; the tenant is their organization.
 - platform-registry (gateway): Serves this scenario and checks the tenant's entitlement on every call.
-- llm-gateway (gateway): Every model call of the chat goes through it, with the tenant's limits and budget. Embeds questions and passages (local-embed).
+- llm-gateway (gateway): Every model call of the chat goes through it, with the tenant's limits and budget.
 - Langfuse (observability): A trace per LLM call, by tenant and scenario.
+- MLflow (observability): Records every training run: candidates, scores, the selected model.
+
+Request flows it follows: A prediction, explained, A question to the assistant, From raw data to a served model.

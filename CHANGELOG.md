@@ -4,6 +4,20 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v0.70.0 — 2026-11-30
+
+### Added
+- **Scenarios from the author's field work** ([plan](docs/plans/field-experience-scenarios.md)): fictional,
+  fully synthetic scenarios inspired by Ángel Martínez Tenor's own jobs, with no company, person or real number.
+  - [Diffusion Tube Maintenance (PV cells)](docs/scenarios/pv_diffusion_tube_maintenance.md): whether to stop a
+    low-pressure phosphorus diffusion tube for preventive or predictive maintenance before the next process step
+    fails. Six tubes age in a live plant; a second model estimates the downstream loss.
+  - [Power Quality Audit](docs/scenarios/power_quality_audit.md): a power-quality event (reactive penalty, voltage
+    harmonics, unbalance or a dip) in the next two hours, from a week of logged readings; the audit campaign replays
+    twelve sites.
+- **A *From the field* note** on a scenario's Overview: `story.field_note` (author, role, sector, years, text) says
+  where a fictional scenario comes from in its author's work.
+
 ## v0.69.0 — 2026-11-28
 
 ### Added

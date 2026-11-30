@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import type { ScenarioStory, ScenarioSummary, StoryDataSource, StoryFlowStep } from "./apiClient";
+import type { ScenarioStory, ScenarioSummary, StoryDataSource, StoryFieldNote, StoryFlowStep } from "./apiClient";
 import { modelViews } from "./apiClient";
 import type { Audience } from "./audience";
 import { EngineerCard } from "./EngineerCard";
@@ -133,6 +133,7 @@ export function ScenarioOverview({
           )}
         </div>
         {!story && scenario.credits && <Credits scenario={scenario} />}
+        {story?.field_note && <FieldNote note={story.field_note} />}
       </section>
 
       {story && (story.today || story.with_ai || story.value.length > 0) && <Change story={story} />}
@@ -177,6 +178,22 @@ function Credits({ scenario }: { scenario: ScenarioSummary }) {
       </a>
       {scenario.credits.note ? ` (${scenario.credits.note})` : ""}
     </p>
+  );
+}
+
+/** "From the field": the anonymised origin of a fictional scenario in its author's own work. Static DOM. */
+function FieldNote({ note }: { note: StoryFieldNote }) {
+  return (
+    <aside className="overview-field-note" aria-label="From the field">
+      <div className="overview-field-note-head">
+        <Icon name="person" size={14} /> From the field · {note.author}
+      </div>
+      <div className="overview-field-note-role">
+        {note.role}, {note.sector}
+        {note.years ? ` (${note.years})` : ""}
+      </div>
+      <p>{note.text}</p>
+    </aside>
   );
 }
 

@@ -113,6 +113,34 @@
   margin-top: 0.8rem;
 }
 
+.overview-field-note {
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--accent, currentColor);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  font-size: 0.88rem;
+}
+
+.overview-field-note-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.overview-field-note-role {
+  margin-top: 0.2rem;
+  opacity: 0.8;
+}
+
+.overview-field-note p {
+  margin: 0.35rem 0 0;
+}
+
 .overview-badge {
   font-size: 0.68rem;
   letter-spacing: 0.04em;
