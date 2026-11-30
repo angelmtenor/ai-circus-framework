@@ -1,30 +1,25 @@
-# What each scenario is built from - Angel's Surf Co. — Data Platform (surf_retail, data_product)
+# What each scenario is built from - Supply Chain Shipping ETA (supply_chain, tabular_ml)
 
 Source: generated from every scenario.yaml (this repository)
 
-Angel's Surf Co. (fictional) sells surfboards, SUP and kite gear through 24 shops on the coasts of Spain, France, Italy, Greece, Cyprus and Malta, and a web shop. Five years of history arrive as migration files, tills stream receipts through Kafka, the Greek franchise's old tills send daily files reconciled against control totals, and the ERP is captured by change-data-capture. Every record lands raw in bronze, dbt builds tested silver and gold marts, and one governed API serves live tiles, dashboards, a metadata catalogue and an assistant that answers with numbers — store managers only ever see their own shop.
+Predicts a shipment's actual delivery time (in days) from carrier, distance, order type, origin, and priority — logistics ETA estimation. The Dispatch Tower maps the eight hubs, draws each hub's ETA landscape and races every carrier and service level to a destination you pin.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.
 - LLM providers (infra): The active LLM answers the chat.
-- SeaweedFS (data): The landing files and the Iceberg lake.
+- SeaweedFS (data): The dataset and the trained model, under the tenant's prefix.
 - PostgreSQL (data): Holds tenants, entitlements and chat history.
 - Valkey (data): The gateway's rate-limit and budget counters.
-- ClickHouse (data): The analytical marts on the analytics tier.
-- Kafka (data): The events of its sources, a topic per contract and tenant.
-- data-ingest (data): Validates every record against its contract into bronze, quarantines what fails.
-- data-transform (data): Builds silver and gold with tested dbt models.
-- Dagster (data): Orchestrates the transformations on the analytics tier.
-- data-api (data): The governed door: metrics, records and SQL filtered by tenant and role.
-- OpenMetadata (data): Its datasets' owners and lineage on the governance tier.
+- etl-tabular (data): Cleans the dataset.
+- training (data): Trains the model and picks the winner by its metric.
 - ui-react (consumption): Draws the workspace from this scenario.yaml: Overview, data, model and showpiece tabs.
-- assistant (consumption): The chat: answers from the governed data tools.
-- Superset (consumption): Its dashboards, imported from the scenario's YAML.
-- Open WebUI · LibreChat (consumption): Optional: the same tools from LibreChat or Open WebUI, with the user's own token.
+- prediction (consumption): Serves the model with SHAP explanations for every tab.
+- assistant (consumption): The chat: answers from the model's tools, never from memory.
 - Traefik (gateway): Routes the browser's calls to each service by hostname.
 - Keycloak (gateway): Signs the user in; the tenant is their organization.
 - platform-registry (gateway): Serves this scenario and checks the tenant's entitlement on every call.
-- llm-gateway (gateway): Every model call of the chat goes through it, with the tenant's limits and budget. The MCP gateway routes its read-only door to MCP clients.
+- llm-gateway (gateway): Every model call of the chat goes through it, with the tenant's limits and budget.
 - Langfuse (observability): A trace per LLM call, by tenant and scenario.
+- MLflow (observability): Records every training run: candidates, scores, the selected model.
 
-Request flows it follows: A record through the data platform.
+Request flows it follows: A prediction, explained, A question to the assistant, From raw data to a served model.

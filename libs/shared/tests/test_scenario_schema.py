@@ -970,6 +970,18 @@ def test_a_story_is_bounded() -> None:
         _with(titanic, story=_story(data_sources=[source]))
 
 
+def test_a_story_field_note_is_optional_and_bounded() -> None:
+    titanic = _titanic()
+    assert _with(titanic, story=_story()).story.field_note is None  # type: ignore[union-attr]
+    note = {"author": "A. Author", "role": "Process engineer", "sector": "a cell manufacturer", "text": "Fictional."}
+    story = _with(titanic, story=_story(field_note={**note, "years": "2005-2008"})).story
+    assert story is not None and story.field_note is not None and story.field_note.years == "2005-2008"
+    with pytest.raises(ValidationError):
+        _with(titanic, story=_story(field_note={**note, "text": "x" * 401}))
+    with pytest.raises(ValidationError):
+        _with(titanic, story=_story(field_note={k: v for k, v in note.items() if k != "author"}))
+
+
 def test_a_story_on_another_kind_links_only_to_that_kinds_tabs() -> None:
     from pathlib import Path
 
@@ -1214,8 +1226,27 @@ def test_extra_model_views_drop_the_scenarios_documents_and_vector_store() -> No
     assert view.documents is None and view.vector_store is None and view.rubric_check is None
 
 
+def test_the_diffusion_tube_scenario_ages_its_tubes_and_keeps_outcomes_out_of_the_model() -> None:
+    tubes = _repo_scenario("pv_diffusion_tube_maintenance")
+    assert tubes.ui_extras.kind == "live_plant"  # type: ignore[union-attr]
+    assert tubes.ui_extras.wear_feature in tubes.dataset.feature_columns  # type: ignore[union-attr]
+    assert tubes.story is not None and tubes.story.field_note is not None
+    assert tubes.story.field_note.author == "Ángel Martínez Tenor"
+    outcomes = {"rs_run_mean", "out_of_spec", "downstream_fail", "downstream_loss_pct", "maintenance_needed"}
+    for view in tubes.model_views().values():
+        assert view.dataset is not None and not outcomes & set(view.dataset.feature_columns)
+
+
+def test_the_power_quality_scenario_replays_each_site_and_keeps_the_interval_outcome_out() -> None:
+    sites = _repo_scenario("power_quality_audit")
+    assert sites.ui_extras.group_column == "site_id" and sites.ui_extras.order_column == "ts"  # type: ignore[union-attr]
+    assert sites.story is not None and sites.story.field_note is not None
+    assert sites.story.field_note.author == "Ángel Martínez Tenor"
+    assert not {"event_now", "contracted_kw", "pq_event_next_2h"} & set(sites.dataset.feature_columns)  # type: ignore[union-attr]
+
+
 def test_fleet_health_scenarios_are_valid_and_their_rules_hold() -> None:
-    for slug in ("turbofan_rul", "electric_motor", "luznova_gas_anomaly", "luznova_ev_charging"):
+    for slug in ("turbofan_rul", "electric_motor", "luznova_gas_anomaly", "luznova_ev_charging", "power_quality_audit"):
         assert _repo_scenario(slug).ui_extras.kind == "fleet_health"  # type: ignore[union-attr]
     engines = _repo_scenario("turbofan_rul")
     extras = engines.ui_extras.model_dump()  # type: ignore[union-attr]

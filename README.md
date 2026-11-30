@@ -550,6 +550,8 @@ code (see [Adding a new scenario](#adding-a-new-scenario-or-service)).
 | **Turbofan Engine Remaining Useful Life** (`turbofan_rul`) | `tabular_ml` — regression | Jet engine RUL (operating cycles) | NASA C-MAPSS FD001 |
 | **Regional Electricity Demand Forecasting** (`luznova_regional_demand`) | `tabular_ml` — regression + forecast | Daily electricity demand per region (MWh) — with a live Spain regional map tab; a second model forecasts each of 50 provinces 30 days ahead | Original content (synthetic, real Spain geography) |
 | **Gas Meter Anomaly Detection** (`luznova_gas_anomaly`) | `tabular_ml` — classification | Anomalous gas meter reading probability | Original content (synthetic, physically grounded) |
+| **[Diffusion Tube Maintenance (PV cells)](docs/scenarios/pv_diffusion_tube_maintenance.md)** (`pv_diffusion_tube_maintenance`) | `tabular_ml` — classification + regression | Stop a diffusion tube for maintenance before its next three loads fail; cells lost downstream | Original content (synthetic), from the author's field work |
+| **[Power Quality Audit](docs/scenarios/power_quality_audit.md)** (`power_quality_audit`) | `tabular_ml` — classification | A power-quality event (reactive penalty, harmonics, unbalance, dip) within two hours at an audited site | Original content (synthetic), from the author's field work |
 | **EV Charging Session Energy Prediction** (`luznova_ev_charging`) | `tabular_ml` — regression | Energy delivered per charging session (kWh) | Original content (synthetic, physically grounded) |
 | **Gas Contract Conversion & Revenue Potential** (`luznova_gas_prospects`) | `tabular_ml` — classification | Whether a household prospect in a gas-network expansion area signs a supply contract, plus its revenue potential | Original content (synthetic, real Spain geography) |
 | **[Titanic Survival — ML Tutorial](docs/scenarios/titanic.md)** (`titanic`) | `tabular_ml` — classification, domain `tutorial` | Passenger survival probability — a guided **Tutorial** tab (every step of the ML workflow, live charts/metrics/SHAP) and a **Voyage** tab (all 891 passengers aboard an illustrated ship, filterable, SHAP-explained, what-if) · small-data LightGBM, 5-fold CV ROC AUC ≈ 0.88 | Kaggle — Titanic (via angelmtenor/data-science-keras) |
@@ -596,13 +598,13 @@ reuse it with a few lines of YAML and no UI code:
 |---|---|---|---|
 | `region_map` | Regional Map | `luznova_regional_demand`, `luznova_gas_prospects` | One shared context batch-predicted for every area of a level (Comunidad / Provincia, Municipio / census area), bubbles on a Spain map, SHAP per bubble |
 | `forecast_board` | Forecast board / Drought control room | `energy_building~forecast`, `luznova_regional_demand~forecast`, `water_reservoirs_drought` | History, forecast and prediction bands, with levers that shift the assumed future values and re-forecast; an optional schematic map that picks a series. With `analysis_toolset: drought_watch` it becomes the drought control room: system states, a weekly replay, plan thresholds, what-if and measures, data quality and the bulletin |
-| `fleet_health` | Fleet health | `turbofan_rul`, `electric_motor`, `luznova_gas_anomaly`, `luznova_ev_charging` | Real rows replayed unit by unit and scored live; health is the model's score, or actual minus predicted |
+| `fleet_health` | Fleet health | `turbofan_rul`, `electric_motor`, `luznova_gas_anomaly`, `luznova_ev_charging`, `power_quality_audit` | Real rows replayed unit by unit and scored live; health is the model's score, or actual minus predicted |
 | `row_triage` | Inspection triage / Payment stream | `steel_defects`, `financial_crime_desk~payments` | Rows routed to a person or automatically by a threshold you move, with the real workload and misses, over out-of-fold scores |
 | `message_screening` | Message screening | `financial_crime_desk` | An inbox of messages (e.g. credit transfers) by out-of-fold score; the open one drawn as the message, each field tinted by its SHAP push and the free text word by word, next to the transformer challenger and an LLM reading against a red-flag rubric; a typology reveal |
 | `case_tracker` | My cases | `service_request`, `sede_electronica` | The signed-in user's own filed cases: receipt, values and filed PDF |
 | `source_library` | Sources | `ai_circus_reference` | The documents the assistant really searches, read back passage by passage from the tenant's collection |
 | `architecture_map` | Architecture | `framework_architecture` | The platform map from the architecture catalog, next to the chat: every component by layer and the request flows, step by step |
-| `live_plant` | Live Plant | `mpm` | A simulated floor of machines that age every tick, scored by the unmodified `/predict/{slug}`; client-side-only Shut down / Replace |
+| `live_plant` | Live Plant | `mpm`, `pv_diffusion_tube_maintenance` | A simulated floor of machines that age every tick, scored by the unmodified `/predict/{slug}`; client-side-only Shut down / Replace |
 | `process_optimizer` | Optimizer | `cnc_surface_finish` | The *take-action* stage: ~200 candidate recipes scored and costed with a per-part economics model from the YAML, the best in-spec one recommended — then a live line where an auto-pilot re-optimizes as the tool wears, against a static baseline |
 | `voyage_explorer` | Voyage / The Office | `titanic` (`scene: ocean_liner`), `toxic_leadership` (`scene: office_tower`) | Every row placed in an illustrated scene, coloured by the model; reveal, surprises, cohort filters, SHAP waterfall, live what-if |
 | `risk_watchlist` | Watchlist | `bank_early_warning`, `churn`, `insurance_portfolio` | Every entity in risk tiers on a map and a risk landscape, pillar-level SHAP, a backtest reveal; optional `next_best_offer` from two other models of the scenario |
@@ -1434,6 +1436,22 @@ teaching for a long time, not a methodology invented for this repo:
 - **Now** — taking that same agnostic-scenario philosophy into agentic, tool-calling GenAI, with
   **AG-UI** (via CopilotKit) now wired end to end for `ui-react`'s chat — streaming replies and
   real generative UI (the chatbot renders live charts/tables, not just prose).
+
+### Scenarios from my own field work
+
+Some scenarios are fictional companies built on problems I worked on myself, before and during
+the data-science years. They are fully **anonymised and synthetic**: no employer, client, person,
+machine, recipe or measurement from that work is used, and every number comes from a generator in
+`scripts/` whose docstring states its assumptions. Each one says so on its Overview tab, in a
+**From the field** note.
+
+| Scenario | From the field |
+|---|---|
+| [Diffusion Tube Maintenance (PV cells)](docs/scenarios/pv_diffusion_tube_maintenance.md) (`pv_diffusion_tube_maintenance`) | Process engineer in low-pressure phosphorus tube diffusion and SPC at a photovoltaic cell manufacturer (2005-2008): when to stop a tube for maintenance before the next process fails |
+| [Power Quality Audit](docs/scenarios/power_quality_audit.md) (`power_quality_audit`) | R&D and quality manager at an energy-efficiency engineering firm (2010-2011): power-quality analysis of 50+ audited installations, each logged for a week |
+
+More are planned (energy-audit screening, cell-line DoE, factory peak load, PCB repair):
+see [docs/plans/field-experience-scenarios.md](docs/plans/field-experience-scenarios.md).
 
 The constant across all of it: build **vendor-agnostic**, scenario-driven foundations, keep them
 open source, and let the plumbing (auth, storage, ingress, entitlements) be boring and correct so

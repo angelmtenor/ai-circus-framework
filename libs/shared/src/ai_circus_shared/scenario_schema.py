@@ -2412,6 +2412,19 @@ class StoryDemo(BaseModel):
     steps: list[StoryDemoStep] = Field(min_length=2, max_length=12)
 
 
+class StoryFieldNote(BaseModel):
+    """Where a fictional scenario comes from in its author's own work, shown on its Overview ("From the field").
+
+    Pure attribution, always anonymised: `role` and `sector` are generic ("Process engineer", "a photovoltaic cell
+    manufacturer"), never an employer, client or person's name; every number in the scenario stays synthetic."""
+
+    author: str = Field(min_length=1, max_length=80)
+    role: str = Field(min_length=1, max_length=80)
+    sector: str = Field(min_length=1, max_length=120)
+    years: str | None = Field(default=None, max_length=20)  # e.g. "2005-2008"
+    text: str = Field(min_length=1, max_length=400)
+
+
 class StoryConfig(BaseModel):
     """The scenario told for someone with no context — rendered as its Overview tab, for every kind.
 
@@ -2435,6 +2448,8 @@ class StoryConfig(BaseModel):
     data_sources: list[StoryDataSource] = Field(min_length=1, max_length=8)
     models: list[StoryModel] = Field(default=[], max_length=6)
     demo: StoryDemo | None = None
+    # Optional "From the field" attribution of a fictional scenario to its author's experience (StoryFieldNote).
+    field_note: StoryFieldNote | None = None
 
 
 class ExtraModel(BaseModel):
