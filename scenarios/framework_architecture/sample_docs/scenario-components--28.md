@@ -1,8 +1,8 @@
-# What each scenario is built from - Supply Chain Shipping ETA (supply_chain, tabular_ml)
+# What each scenario is built from - Steel Plate Defect Triage (steel_defects, tabular_ml)
 
 Source: generated from every scenario.yaml (this repository)
 
-Predicts a shipment's actual delivery time (in days) from carrier, distance, order type, origin, and priority — logistics ETA estimation. The Dispatch Tower maps the eight hubs, draws each hub's ETA landscape and races every carrier and service level to a destination you pin.
+Flags steel plates from an automated visual-inspection line whose optical-scan defect doesn't match one of the line's six recognized fault signatures, so it can be routed to a human inspector, with SHAP-based explainability and a chat assistant for asking follow-up questions about the data.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.

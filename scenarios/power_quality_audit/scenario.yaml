@@ -1,0 +1,182 @@
+# Seed definition for the "power_quality_audit" scenario — loaded into the `platform` Postgres schema by
+# services/platform-registry at bootstrap; etl-tabular/training/prediction also read it for their own config.
+#
+# FROM THE FIELD (see docs/plans/field-experience-scenarios.md): inspired by the experience of the framework's author,
+# Ángel Martínez Tenor, as R&D and quality manager at an energy-efficiency engineering firm (2010-2011), where audits
+# included power-quality analysis of more than fifty installations, each logged continuously for at least a week.
+# Anonymised and fully synthetic: "Watt Audit Engineering" and its 24 client sites are fictional, and no company,
+# client, meter or measurement from that work is used. The data comes from a designed generator,
+# scripts/generate_power_quality_audit.py, whose docstring states every assumption.
+
+slug: power_quality_audit
+kind: tabular_ml
+title: "Power Quality Audit"
+description: >
+  Predicts whether an audited installation will have a power-quality event in the next two hours — a reactive-energy
+  penalty, voltage harmonics over the limit, phase unbalance or a voltage dip — from a week of logged readings, and
+  shows which sites need a capacitor bank, a harmonic filter or a load rebalance. A fictional audit campaign,
+  inspired by the author's own energy-audit work.
+role_required: "scenario:power_quality_audit"
+industry: energy_utilities
+icon: "⚡"
+
+# The scenario told for someone with no context: the Overview tab and its guided demo (scenario_schema.StoryConfig).
+story:
+  headline: "Which audited installations are heading for a power-quality problem, and why?"
+  problem: >
+    An energy audit logs each building's electrical network for a week: load, power factor, current and voltage
+    harmonics, phase unbalance. Problems come and go with the hours, the weather and how the site is compensated, so a
+    report that reads only averages misses them, and a client pays reactive penalties or suffers tripped equipment.
+  audience: ["Energy auditors", "Facility managers", "Electrical engineering"]
+  today: "An engineer reads a week of logger curves per site, after the campaign, against fixed limits."
+  with_ai: "Every interval scored for an event in the next two hours, explained, and the week replayed site by site to see which installation needs which fix."
+  value:
+    - {value: "24", label: "Audited installations", note: "Offices, hospitals, schools, hotels, light industry and shopping centres (fictional)."}
+    - {value: "2 h", label: "Look-ahead", note: "The target: a power-quality event within the next four 30-minute intervals."}
+  flow:
+    - {title: "Logged week", kind: source, tab: data, text: "Load, power factor, THD of current and voltage, unbalance, compensation and site type, every 30 minutes."}
+    - {title: "Event model", kind: model, tab: model, text: "A classifier with SHAP: a power-quality event in the next two hours?"}
+    - {title: "Audit campaign", kind: decision, tab: extra, text: "The week replayed site by site, each coloured by its event risk."}
+    - {title: "Engineer proposes the fix", kind: person, text: "Capacitor bank, detuned filter, automatic steps or load rebalance, with the evidence behind it."}
+  data_sources:
+    - {name: "Power-quality logs", kind: series, origin: synthetic, provider: "scripts/generate_power_quality_audit.py (fictional Watt Audit Engineering)", feeds: "Every input and the label: an event within two hours.", period: "One week per site, every 30 minutes", size: "7,968 intervals"}
+  models:
+    - {model: main, question: "Will this installation have a power-quality event in the next two hours?", used_by: "energy auditors"}
+  field_note:
+    author: "Ángel Martínez Tenor"
+    role: "R&D and quality manager, energy audits"
+    sector: "an energy-efficiency engineering firm"
+    years: "2010-2011"
+    text: >
+      Built from the author's power-quality analyses of more than fifty audited installations, each logged for at least
+      a week to decide on compensation and harmonic filtering. The firm, the sites and every number here are fictional;
+      the data is synthetic.
+  demo:
+    minutes: 4
+    steps:
+      - {title: "The question", tab: "overview", show: "The headline, the flow and the From the field note.", say: "A week of logs per site, read for what is about to go wrong."}
+      - {title: "The campaign", tab: "extra", show: "Sites replayed through their week, some turning red at their busy hours.", say: "The same week reads very differently for a compensated and an uncompensated site."}
+      - {title: "Why", tab: "model", section: "insights", show: "What drives an event.", say: "Power factor, voltage harmonics and how the site is compensated explain most of it."}
+      - {title: "Ask in plain words", tab: "assistant", show: "The answer.", say: "The assistant answers from the model.", ask: "Why can a fixed capacitor bank make voltage harmonics worse?"}
+
+chat:
+  context: >
+    Watt Audit Engineering (fictional) logged 24 client installations — offices, hospitals, schools, hotels, light
+    industry and shopping centres — for one week each, every 30 minutes. This model predicts the probability that an
+    installation has a power-quality event within the next two hours: a power factor under 0.92 under real load (the
+    reactive-penalty zone), voltage THD over 8 %, voltage unbalance over 2 %, or a voltage dip. Inputs: site type, hour,
+    weekday or weekend, load as a share of contracted power, power factor, current and voltage THD, voltage unbalance,
+    the site's share of non-linear and motor loads, its capacitor bank (none, fixed or automatic), whether HVAC is on,
+    and outdoor temperature. Physics behind the data: uncompensated motor load lowers the power factor; a fixed bank
+    over-compensates at low load and, with many non-linear loads, can resonate and amplify voltage harmonics; an
+    automatic bank tracks the load; current harmonics rise at low load. The scenario is synthetic and fictional,
+    inspired by the field experience of the framework's author, Ángel Martínez Tenor, in energy audits at an
+    energy-efficiency engineering firm (2010-2011); no real client data is used.
+  sample_questions:
+    - "Why can a fixed capacitor bank make voltage harmonics worse?"
+    - "Which factors matter most for a power-quality event?"
+    - "Do uncompensated sites have more events than ones with an automatic bank?"
+    - "Why are events more likely at night in some buildings?"
+    - "How accurate is the trained model?"
+
+dataset:
+  bucket: "scenario-power-quality-audit"
+  raw_object: "raw/power_quality_audit.csv"
+  seed_file: "sample_data/power_quality_audit.csv"
+  index_col: "interval_id"
+  target: "pq_event_next_2h"
+  # What happened in the interval itself, and the contract size, never reach the model.
+  protected_features_excluded: ["event_now", "contracted_kw"]
+  display_columns: ["site_id", "ts"]
+  feature_columns:
+    - site_type
+    - hour
+    - day_type
+    - load_pct_contracted
+    - power_factor
+    - thd_i_pct
+    - thd_v_pct
+    - voltage_unbalance_pct
+    - nonlinear_load_share_pct
+    - motor_load_share_pct
+    - capacitor_bank
+    - hvac_on
+    - outdoor_temp_c
+
+  # Ranges from the generator's own output (7,968 intervals); defaults are a typical office mid-morning.
+  feature_schema:
+    site_type:
+      {type: categorical, label: "Site type", options: [office, hospital, school, hotel, light_industry, shopping_centre], default: office,
+       info: "What the building is used for: it sets the hours, the share of IT and LED loads and the share of motors."}
+    hour:
+      {type: numeric, label: "Hour of day", min: 0, max: 23.5, default: 10, step: 0.5,
+       info: "Start of the 30-minute interval, in hours."}
+    day_type:
+      {type: categorical, label: "Day", options: [weekday, weekend], default: weekday,
+       info: "Weekends empty offices and schools; hotels, hospitals and shopping centres keep running."}
+    load_pct_contracted:
+      {type: numeric, label: "Load (% of contracted power)", min: 4, max: 105, default: 55, step: 1,
+       info: "Active power in the interval as a share of the site's contracted power."}
+    power_factor:
+      {type: numeric, label: "Power factor", min: 0.82, max: 1, default: 0.95, step: 0.005,
+       info: "Active over apparent power. Under 0.92 under real load, the site pays reactive-energy penalties."}
+    thd_i_pct:
+      {type: numeric, label: "Current THD (%)", min: 5, max: 31, default: 15, step: 0.5,
+       info: "Total harmonic distortion of the current: how much non-linear loads (LED drivers, IT, drives) distort it. It rises at low load."}
+    thd_v_pct:
+      {type: numeric, label: "Voltage THD (%)", min: 0.3, max: 12.5, default: 2, step: 0.1,
+       info: "Total harmonic distortion of the voltage. Over 8 % breaks the usual supply-quality limit."}
+    voltage_unbalance_pct:
+      {type: numeric, label: "Voltage unbalance (%)", min: 0.3, max: 3, default: 1.1, step: 0.05,
+       info: "How unequal the three phases are; badly spread single-phase loads raise it. Over 2 % stresses motors."}
+    nonlinear_load_share_pct:
+      {type: numeric, label: "Non-linear load share (%)", min: 30, max: 70, default: 50, step: 1,
+       info: "Share of the site's load that draws distorted current (IT, LED drivers, variable-speed drives)."}
+    motor_load_share_pct:
+      {type: numeric, label: "Motor load share (%)", min: 15, max: 60, default: 30, step: 1,
+       info: "Share of the site's load in motors (HVAC, pumps, machinery): the main source of reactive power."}
+    capacitor_bank:
+      {type: categorical, label: "Capacitor bank", options: [none, fixed, automatic], default: none,
+       info: "Power-factor compensation: none, a fixed bank sized for the average load, or an automatic one that switches steps with the load."}
+    hvac_on:
+      {type: categorical, label: "HVAC running", options: ["no", "yes"], default: "no",
+       info: "Whether heating or cooling is running in this interval: more motor load."}
+    outdoor_temp_c:
+      {type: numeric, label: "Outdoor temperature (°C)", min: 4, max: 31, default: 18, step: 0.5,
+       info: "Outdoor air temperature; HVAC runs when it is hot or cold."}
+
+  default_charts:
+    - {type: box, x: capacitor_bank, y: thd_v_pct}
+    - {type: scatter, x: load_pct_contracted, y: power_factor, color_by: pq_event_next_2h}
+    - {type: bar, x: site_type, y: pq_event_next_2h, agg: mean, color_by: site_type}
+
+model:
+  task_type: classification
+  candidates: ["lightgbm"]
+  accuracy_gain_threshold_for_complexity: 0.02
+  selection_metric: roc_auc
+  explainability: shap
+  target_label: "Power-quality event within 2 h"
+  target_description: "The probability that this installation has a reactive-penalty interval, voltage harmonics over the limit, phase unbalance or a dip within the next two hours."
+  target_value_labels: {"0": "No event", "1": "Event ahead"}
+
+# The audit campaign: each site's logged week replayed interval by interval, scored by the deployed model.
+ui_extras:
+  kind: fleet_health
+  tab_label: "Audit campaign"
+  title: "Which installation is heading for a power-quality event?"
+  subtitle: "Each site's logged week replayed 30 minutes at a time; the model scores the risk of an event in the next two hours."
+  unit_noun: site
+  group_column: site_id
+  order_column: ts
+  unit_count: 12
+  tick_seconds: 3
+  rows_per_tick: 1
+  health: {value: score, direction: higher_is_worse, warn_at: 0.3, critical_at: 0.6, label: "Event risk, next 2 h"}
+  replay_note: "Twelve of the 24 audited sites are shown, each starting at a different point of its synthetic week."
+
+services:
+  etl: etl-tabular
+  training: training
+  prediction: prediction
+  assistant: assistant

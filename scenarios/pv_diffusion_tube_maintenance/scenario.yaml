@@ -1,0 +1,228 @@
+# Seed definition for the "pv_diffusion_tube_maintenance" scenario — loaded into the `platform` Postgres schema by
+# services/platform-registry at bootstrap; etl-tabular/training/prediction also read it for their own config.
+#
+# FROM THE FIELD (see docs/plans/field-experience-scenarios.md): inspired by the experience of the framework's author,
+# Ángel Martínez Tenor, as process engineer in low-pressure tube phosphorus diffusion and SPC at a photovoltaic cell
+# manufacturer (2005-2008). Anonymised and fully synthetic: "Helios Cell Works" is fictional, and no company, person,
+# machine, recipe, parameter sheet or measurement from that work is used. The data comes from a designed generator,
+# scripts/generate_pv_diffusion_tube_maintenance.py, whose docstring states every assumption.
+#
+# The decision is the tube's, not the wafer's: stop this tube now for preventive / predictive maintenance, before its
+# next loads make the following process step (antireflective coating, firing, edge isolation) fail.
+
+slug: pv_diffusion_tube_maintenance
+kind: tabular_ml
+title: "Diffusion Tube Maintenance (PV cells)"
+description: >
+  Decides when to stop a low-pressure phosphorus diffusion tube for preventive or predictive maintenance, before its
+  next loads make the following process step fail — from tube state, sheet-resistance SPC drift and equipment health.
+  A fictional cell line, inspired by the author's own process-engineering work.
+role_required: "scenario:pv_diffusion_tube_maintenance"
+industry: manufacturing_industry
+icon: "☀️"
+
+# The scenario told for someone with no context: the Overview tab and its guided demo (scenario_schema.StoryConfig).
+story:
+  headline: "Should this diffusion tube stop for maintenance before the next step fails?"
+  problem: >
+    A phosphorus diffusion tube slowly wears: deposits build up on the quartz, gas flows and heater zones drift, the
+    dopant bath runs low. Sheet resistance often still looks in range while the emitter becomes uneven, and the cells
+    then fail later, at coating, firing or edge isolation. Stopping too late costs scrap and reprocessing; stopping too
+    early costs furnace hours.
+  audience: ["Process engineering", "Maintenance", "Production"]
+  today: "Cleaning on a fixed calendar, plus a stop after two out-of-spec runs: by then the following step is already failing."
+  with_ai: "Each tube's risk that its next three loads fail, explained from its own drift, on a live furnace view with stop and maintenance controls."
+  value:
+    - {value: "8,964", label: "Simulated diffusion runs", note: "12 tubes of a fictional cell line, Helios Cell Works."}
+    - {value: "3 runs", label: "Look-ahead", note: "The target: a failure within the tube's next three loads."}
+  flow:
+    - {title: "Tube runs", kind: source, tab: data, text: "Time since cleaning, sheet-resistance SPC drift, gas flows, heater zones, dopant bath, exhaust and alarms."}
+    - {title: "Stop-or-run model", kind: model, tab: model, text: "A classifier with SHAP: will the next three loads fail here or downstream?"}
+    - {title: "Live furnace", kind: decision, tab: extra, text: "Tubes ageing load after load, coloured by risk; stop, service or replace the quartz."}
+    - {title: "Downstream loss", kind: model, tab: "model:downstream_loss", text: "How many cells this run will cost at the next steps: the price of not stopping."}
+    - {title: "Process engineer decides", kind: person, text: "A planned stop instead of a corrective one; the threshold agreed with the process owner."}
+  data_sources:
+    - {name: "Diffusion runs", kind: table, origin: synthetic, provider: "scripts/generate_pv_diffusion_tube_maintenance.py (fictional Helios Cell Works)", feeds: "Every input, the label (failure within three loads) and the downstream loss.", size: "8,964 runs"}
+  models:
+    - {model: main, question: "Should this tube stop for maintenance before its next three loads?", used_by: "process engineering"}
+    - {model: downstream_loss, question: "What share of this run's cells will the next steps lose?", used_by: "production"}
+  field_note:
+    author: "Ángel Martínez Tenor"
+    role: "Process engineer, tube diffusion and SPC"
+    sector: "a photovoltaic cell manufacturer"
+    years: "2005-2008"
+    text: >
+      Built from the author's own work on low-pressure phosphorus diffusion: deciding when a tube had to stop before
+      the next process failed. The company, the line and every number here are fictional; the data is synthetic.
+  demo:
+    minutes: 5
+    steps:
+      - {title: "The question", tab: "overview", show: "The headline, the flow and the From the field note.", say: "The decision is the tube's: stop it before the next step fails."}
+      - {title: "The furnace", tab: "extra", show: "Tubes ageing load after load, turning amber then red.", say: "Risk climbs with time since cleaning; servicing a tube resets it."}
+      - {title: "Why this tube", tab: "model", section: "insights", show: "What drives a stop.", say: "Wear, the source-to-door gradient and the spread across boats warn before the mean leaves its window."}
+      - {title: "The cost of waiting", tab: "model:downstream_loss", section: "predictions", show: "Raise the gradient and the spread, score again.", say: "This is what the next steps lose if the tube keeps running."}
+      - {title: "Ask in plain words", tab: "assistant", show: "The answer.", say: "The assistant answers from the model.", ask: "Why would a tube need a stop while its sheet resistance is still in range?"}
+
+chat:
+  context: >
+    Helios Cell Works (fictional) runs 12 low-pressure phosphorus (POCl3) diffusion tubes on a photovoltaic cell line.
+    This model predicts the probability that a tube's next three loads fail — a run out of its sheet-resistance window,
+    or a failure at the following steps (antireflective coating, firing, edge isolation) — so process engineering can
+    stop the tube for preventive or predictive maintenance in time. Inputs: process time since the last quartz cleaning,
+    runs since saturation, hours since the dopant refill, sheet-resistance SPC drift over the last runs (mean, spread
+    across the four boats, slope), source-to-door gradient, within-wafer non-uniformity, carrier N2 and O2 mass-flow
+    deviation, dopant bath temperature deviation, worst heater-zone deviation, alarms in the last 24 h, room
+    temperature and exhaust status. A second model estimates the share of cells lost downstream. The scenario is
+    synthetic and fictional, inspired by the field experience of the framework's author, Ángel Martínez Tenor, as a
+    process engineer at a photovoltaic cell manufacturer (2005-2008); no real company data is used.
+  sample_questions:
+    - "Why would a tube need a stop while its sheet resistance is still in range?"
+    - "Which factors matter most for the stop-or-run decision?"
+    - "How much does the source-to-door gradient add to the risk?"
+    - "Does a degraded exhaust matter more than a drifting carrier flow?"
+    - "How accurate is the trained model?"
+
+dataset:
+  bucket: "scenario-pv-diffusion-tube-maintenance"
+  raw_object: "raw/pv_diffusion_tube_maintenance.csv"
+  seed_file: "sample_data/pv_diffusion_tube_maintenance.csv"
+  index_col: "run_id"
+  target: "maintenance_needed"
+  # Outcomes known only after the run never reach the model; the tube and time are shown, never trained on.
+  protected_features_excluded: ["rs_run_mean", "out_of_spec", "downstream_fail", "downstream_loss_pct"]
+  display_columns: ["tube_id", "run_ts"]
+  feature_columns:
+    - process_min_since_cleaning
+    - runs_since_saturation
+    - hours_since_dopant_refill
+    - rs_mean_last5
+    - rs_spread_last5
+    - rs_slope_last10
+    - source_door_gradient_pct
+    - uniformity_pct
+    - n2_carrier_mfc_dev_pct
+    - o2_mfc_dev_pct
+    - dopant_bath_dev_c
+    - zone_temp_dev_c
+    - alarms_last_24h
+    - room_temp_c
+    - exhaust_status
+
+  # Ranges from the generator's own output (8,964 runs); defaults are a healthy tube mid-cycle.
+  feature_schema: &diffusion_schema
+    process_min_since_cleaning:
+      {type: numeric, label: "Process time since quartz cleaning (min)", min: 0, max: 18000, default: 3000, step: 75,
+       info: "Furnace process minutes since the tube's quartz was last cleaned (one load is about 75 min). Deposits and contamination build up with it: the main wear driver."}
+    runs_since_saturation:
+      {type: numeric, label: "Runs since saturation", min: 0, max: 40, default: 12, step: 1,
+       info: "Loads since the tube walls and boats were last saturated with dopant; depleted walls slowly raise the sheet resistance."}
+    hours_since_dopant_refill:
+      {type: numeric, label: "Hours since dopant refill", min: 0, max: 400, default: 150, step: 5,
+       info: "Hours since the POCl3 bubbler was refilled; a nearly empty bubbler runs its bath off temperature."}
+    rs_mean_last5:
+      {type: numeric, label: "Sheet resistance, mean of last 5 runs (Ω/□)", min: 50, max: 68, default: 57, step: 0.1,
+       info: "SPC: four-point-probe sheet resistance averaged over the last five loads. The window is 45-68 Ω/□."}
+    rs_spread_last5:
+      {type: numeric, label: "Spread across boats, last 5 runs (Ω/□)", min: 1, max: 9.5, default: 2.5, step: 0.1,
+       info: "SPC: how far the four boats (source to door) differ within a load, averaged over the last five loads."}
+    rs_slope_last10:
+      {type: numeric, label: "Sheet-resistance trend, last 10 runs (Ω/□ per run)", min: -2.5, max: 2, default: 0, step: 0.05,
+       info: "SPC: the slope of the run means over the last ten loads; a steady climb is drift."}
+    source_door_gradient_pct:
+      {type: numeric, label: "Source-to-door gradient (%)", min: 2, max: 19, default: 4, step: 0.1,
+       info: "Relative difference between the boat at the gas source and the one at the door: it widens as the tube wears or the exhaust weakens."}
+    uniformity_pct:
+      {type: numeric, label: "Within-wafer non-uniformity (%)", min: 3, max: 12, default: 4.5, step: 0.1,
+       info: "Spread of the five probe points on one wafer; an uneven emitter fails later at firing and edge isolation."}
+    n2_carrier_mfc_dev_pct:
+      {type: numeric, label: "Carrier N2 flow deviation (%)", min: 0, max: 8, default: 1, step: 0.1,
+       info: "How far the carrier-nitrogen mass-flow controller (through the dopant bubbler) reads from its setpoint."}
+    o2_mfc_dev_pct:
+      {type: numeric, label: "O2 flow deviation (%)", min: 0, max: 7, default: 1, step: 0.1,
+       info: "How far the oxygen mass-flow controller reads from its setpoint."}
+    dopant_bath_dev_c:
+      {type: numeric, label: "Dopant bath temperature deviation (°C)", min: 0.1, max: 1.5, default: 0.2, step: 0.05,
+       info: "How far the bubbler bath is from its setpoint; a hot bath carries more dopant."}
+    zone_temp_dev_c:
+      {type: numeric, label: "Worst heater-zone deviation (°C)", min: 0, max: 8, default: 1.5, step: 0.1,
+       info: "The largest gap between a heater zone and its setpoint; ageing thermocouples and heaters drift."}
+    alarms_last_24h:
+      {type: numeric, label: "Alarms in the last 24 h", min: 0, max: 6, default: 0, step: 1,
+       info: "Gas, vacuum or exhaust alarms raised by this tube in the last day."}
+    room_temp_c:
+      {type: numeric, label: "Room temperature (°C)", min: 22, max: 28, default: 24.5, step: 0.1,
+       info: "Diffusion room temperature; the process wants a stable room around 25 °C."}
+    exhaust_status:
+      {type: categorical, label: "Exhaust", options: [ok, degraded], default: ok,
+       info: "Whether the tube's exhaust extraction works normally; a weak exhaust skews the gas flow along the tube."}
+
+  default_charts:
+    - {type: scatter, x: process_min_since_cleaning, y: source_door_gradient_pct, color_by: maintenance_needed}
+    - {type: histogram, x: rs_spread_last5, color_by: maintenance_needed}
+    - {type: bar, x: exhaust_status, y: maintenance_needed, agg: mean, color_by: exhaust_status}
+
+model:
+  task_type: classification
+  candidates: ["lightgbm"]
+  accuracy_gain_threshold_for_complexity: 0.02
+  selection_metric: roc_auc
+  explainability: shap
+  target_label: "Stop for maintenance"
+  target_description: "The probability that this tube's next three loads fail — out of the sheet-resistance window, or at the following process steps — so it should stop for maintenance now."
+  target_value_labels: {"0": "Keep running", "1": "Stop for maintenance"}
+
+# The furnace, live (ui-react's LivePlantView.tsx): each tube ages by three loads (225 process minutes) per tick, its
+# other readings drift with that wear, and the deployed model scores it every tick. Stop / service / replace are the
+# renderer's own client-side controls; servicing resets the time since cleaning.
+ui_extras:
+  kind: live_plant
+  machine_count: 6
+  tick_seconds: 4
+  machine_label_prefix: "Tube"
+  sim_minutes_per_tick: 225
+  wear_feature: process_min_since_cleaning
+
+extra_models:
+  - id: downstream_loss
+    title: "Downstream loss"
+    dataset:
+      bucket: "scenario-pv-diffusion-tube-maintenance-loss"
+      raw_object: "raw/pv_diffusion_tube_maintenance.csv"
+      seed_file: "sample_data/pv_diffusion_tube_maintenance.csv"
+      index_col: "run_id"
+      target: "downstream_loss_pct"
+      protected_features_excluded: ["tube_id", "run_ts", "rs_run_mean", "out_of_spec", "downstream_fail", "maintenance_needed"]
+      feature_columns:
+        - process_min_since_cleaning
+        - runs_since_saturation
+        - hours_since_dopant_refill
+        - rs_mean_last5
+        - rs_spread_last5
+        - rs_slope_last10
+        - source_door_gradient_pct
+        - uniformity_pct
+        - n2_carrier_mfc_dev_pct
+        - o2_mfc_dev_pct
+        - dopant_bath_dev_c
+        - zone_temp_dev_c
+        - alarms_last_24h
+        - room_temp_c
+        - exhaust_status
+      feature_schema: *diffusion_schema
+      default_charts:
+        - {type: scatter, x: source_door_gradient_pct, y: downstream_loss_pct}
+        - {type: histogram, x: downstream_loss_pct}
+    model:
+      task_type: regression
+      candidates: ["lightgbm"]
+      accuracy_gain_threshold_for_complexity: 0.02
+      explainability: shap
+      target_units: "%"
+      target_label: "Cells lost downstream"
+      target_description: "The share of this run's cells that the following steps (coating, firing, edge isolation) will degrade or reject."
+
+services:
+  etl: etl-tabular
+  training: training
+  prediction: prediction
+  assistant: assistant

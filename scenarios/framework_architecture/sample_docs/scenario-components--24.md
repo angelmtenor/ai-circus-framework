@@ -1,21 +1,17 @@
-# What each scenario is built from - Public Service Request Portal (service_request, assisted_form)
+# What each scenario is built from - Machined Screw Inspection (CV Anomaly Detection — hard) (screw_visual_inspection, deep_learning)
 
 Source: generated from every scenario.yaml (this repository)
 
-Report an issue or request a service from a fictional local government — a broken streetlight, a missed trash pickup, a permit application — and let the assistant fill out the form for you as you describe it. Grounded in a small catalog of request types (RAG), which also drives which fields are actually required.
+End-of-line inspection for a turned-parts line: a camera photographs every machined steel screw lying at a random position and angle on the inspection table, and flags any with a damaged thread flank or tip, a scratched head or neck, or a deformed front — after learning only from photos of good screws, the way a real line is set up when defects are rare and never the same twice. Much harder than the PCB line: no fixture aligns the part, the thread is a fine repeating texture in which one chipped flank looks almost normal, and most defects cover a tiny fraction of the photo. Each screw gets a defect heatmap and its closest known-good screws, and a live inspection line shows how many screws the model can pass or scrap on its own and how many still need a human inspector.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.
-- LLM providers (infra): The active LLM answers the chat.
-- SeaweedFS (data): Each submission, by tenant and user.
+- GPU node (infra): Training runs on the host GPU when there is one.
+- SeaweedFS (data): The images or texts and the exported ONNX model.
 - PostgreSQL (data): Holds tenants, entitlements and chat history.
-- Valkey (data): The gateway's rate-limit and budget counters.
-- Qdrant (data): The tenant's collection of passages.
-- etl-vectorize (data): Chunks and embeds the documents into the tenant's collection.
+- dl-training (data): Fine-tunes the model and exports it to ONNX.
 - ui-react (consumption): Draws the workspace from this scenario.yaml: Overview, data, model and showpiece tabs.
-- form-agent (consumption): Fills the form through conversation, validates it and prints the PDF.
+- dl-inference (consumption): Scores every input with ONNX Runtime.
 - Traefik (gateway): Routes the browser's calls to each service by hostname.
 - Keycloak (gateway): Signs the user in; the tenant is their organization.
 - platform-registry (gateway): Serves this scenario and checks the tenant's entitlement on every call.
-- llm-gateway (gateway): Every model call of the chat goes through it, with the tenant's limits and budget. Embeds questions and passages (local-embed).
-- Langfuse (observability): A trace per LLM call, by tenant and scenario.

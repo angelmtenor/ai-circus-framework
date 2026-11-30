@@ -1,17 +1,21 @@
-# What each scenario is built from - Solar Cell EL Inspection (CV) (solar_cell_inspection, deep_learning)
+# What each scenario is built from - Sede Electrónica — Official Tax Forms (sede_electronica, assisted_form)
 
 Source: generated from every scenario.yaml (this repository)
 
-Quality control for photovoltaic module production. In an electroluminescence (EL) test the module is powered in the dark and photographed in near-infrared: healthy silicon glows, while micro-cracks, broken fingers and disconnected areas stay dark — the X-ray of solar manufacturing. A ConvNeXt V2 network fine-tuned on expert-graded cells from 44 real mono- and polycrystalline modules classifies each cell as functional or defective. Hard on purpose: many cracks are hairline, polycrystalline grain looks like damage, and the experts themselves rated a quarter of the defective cells only "possibly" defective. Each cell gets a heatmap of the area that drove the decision and its most similar known cells, and a live grading line shows how many cells the model can pass or reject on its own and how many still go to a human.
+A Spanish-style electronic office: describe your procedure or upload your documents, and the assistant picks the right official model, reads your ID and certificates, fills every numbered box, checks DNI and IBAN, and files it with a PDF receipt.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.
-- GPU node (infra): Training runs on the host GPU when there is one.
-- SeaweedFS (data): The images or texts and the exported ONNX model.
+- LLM providers (infra): The active LLM answers the chat.
+- SeaweedFS (data): Each submission, by tenant and user.
 - PostgreSQL (data): Holds tenants, entitlements and chat history.
-- dl-training (data): Fine-tunes the model and exports it to ONNX.
+- Valkey (data): The gateway's rate-limit and budget counters.
+- Qdrant (data): The tenant's collection of passages.
+- etl-vectorize (data): Chunks and embeds the documents into the tenant's collection.
 - ui-react (consumption): Draws the workspace from this scenario.yaml: Overview, data, model and showpiece tabs.
-- dl-inference (consumption): Scores every input with ONNX Runtime.
+- form-agent (consumption): Fills the form through conversation, validates it and prints the PDF.
 - Traefik (gateway): Routes the browser's calls to each service by hostname.
 - Keycloak (gateway): Signs the user in; the tenant is their organization.
 - platform-registry (gateway): Serves this scenario and checks the tenant's entitlement on every call.
+- llm-gateway (gateway): Every model call of the chat goes through it, with the tenant's limits and budget. Embeds questions and passages (local-embed).
+- Langfuse (observability): A trace per LLM call, by tenant and scenario.

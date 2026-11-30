@@ -1,8 +1,8 @@
-# What each scenario is built from - Turbofan Engine Remaining Useful Life (turbofan_rul, tabular_ml)
+# What each scenario is built from - Titanic Survival — ML Tutorial (titanic, tabular_ml)
 
 Source: generated from every scenario.yaml (this repository)
 
-Predicts a jet engine's Remaining Useful Life (in operating cycles) from its operating-condition settings and sensor readings (temperatures, pressures, fan/core speed) — aircraft engine prognostics and health management (PHM).
+Who survived the sinking of the RMS Titanic, and why? A complete, explained machine learning tutorial on the real passenger list — from raw data to an explained survival probability for any passenger you put aboard.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.

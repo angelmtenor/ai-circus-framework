@@ -104,10 +104,10 @@ class _GroqClient:
         self.audio = SimpleNamespace(transcriptions=SimpleNamespace(create=self._create))
         self._text = text
 
-    async def _create(self, **_kwargs: object) -> object:  # ruff: ignore[unused-async]
+    async def _create(self, **_kwargs: object) -> object:
         return SimpleNamespace(text=self._text, language="spanish")
 
-    async def close(self) -> None:  # ruff: ignore[unused-async]
+    async def close(self) -> None:
         self.closed = True
 
 
