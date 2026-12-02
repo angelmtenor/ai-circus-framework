@@ -1,4 +1,4 @@
-"""Tests for core.resources — the Monitor tab's CPU/memory (Metrics API) and GPU (NVML) feed.
+"""Tests for core.resources — the Health tab's CPU/memory (Metrics API) and GPU (NVML) feed.
 
 No cluster and no GPU needed: the Kubernetes clients and pynvml are monkeypatched, so
 these pass the same on a laptop with a real GPU as in CI. The contract under test is

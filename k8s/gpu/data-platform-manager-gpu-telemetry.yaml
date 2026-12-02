@@ -1,6 +1,6 @@
 # GPU clusters only — strategic-merge patch for k8s/base/data-platform-manager.yaml, applied
 # by `make k3s-up` (target k3s-gpu-telemetry) whenever the cluster has the `nvidia`
-# RuntimeClass (infra/k3s-gpu/). Gives the admin Platform → Monitor tab its GPU tiles.
+# RuntimeClass (infra/k3s-gpu/). Gives the admin Platform → Health tab its GPU tiles.
 #
 # Read-only GPU access WITHOUT requesting `nvidia.com/gpu`: a request would take the single
 # GPU away from the dl-training Jobs. With the `nvidia` runtime, NVIDIA_VISIBLE_DEVICES=all

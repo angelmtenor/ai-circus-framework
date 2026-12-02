@@ -618,6 +618,7 @@ def test_platform_status_endpoint_requires_admin_and_returns_the_feed(
         "console_url": None,
         "pod": None,
         "control": None,
+        "workloads": [],
     }
 
 

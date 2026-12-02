@@ -199,6 +199,9 @@ def test_collect_reports_scaled_to_zero_as_stopped_with_start_stop_state(monkeyp
     assert by_name["kafka"].status == "not_deployed"
     assert by_name["kafka"].control is not None and by_name["kafka"].control.state == "not_deployed"
     assert by_name["kafka"].control.deploy_hint == "make k3s-data-platform-up"
+    # Each card names the workloads the usage feed reports it under.
+    assert by_name["langfuse"].workloads == ("clickhouse", "langfuse-web", "langfuse-worker")
+    assert by_name["prediction"].workloads == ("prediction",)
 
 
 def test_ping_probes_one_component_several_times() -> None:

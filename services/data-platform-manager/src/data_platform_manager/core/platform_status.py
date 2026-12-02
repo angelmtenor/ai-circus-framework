@@ -355,6 +355,8 @@ class ServiceControl:
     state: ServiceState
     deploy_hint: str
     stop_effect: str
+    # The most a Start may add (one replica of each workload now at 0, by memory limit): does it fit?
+    memory_limit_bytes: int | None = None
 
 
 @dataclass(frozen=True)
@@ -370,6 +372,8 @@ class ComponentStatus:
     console_url: str | None
     pod: PodInfo | None = None
     control: ServiceControl | None = None
+    # The `app` labels of its workloads: what the usage feed (GET /platform/resources) reports it under.
+    workloads: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -508,8 +512,21 @@ def _merge_cluster_state(
             state=workloads.service_state(service, replicas),
             deploy_hint=service.deploy_hint,
             stop_effect=service.stop_effect,
+            memory_limit_bytes=workloads.memory_limit(service, replicas),
         )
-    return dataclasses.replace(component, status=status, detail=detail, pod=info, control=control)
+    return dataclasses.replace(
+        component, status=status, detail=detail, pod=info, control=control, workloads=component_workloads(target)
+    )
+
+
+def component_workloads(target: Target) -> tuple[str, ...]:
+    """The workloads behind one card: an optional service's whole set (Langfuse = web + worker + ClickHouse),
+    otherwise the target's own `app` label. Workload names equal their `app` labels in k8s/.
+    """
+    service = workloads.OPTIONAL_SERVICES.get(target.name)
+    if service is not None:
+        return tuple(w.name for w in service.workloads)
+    return (target.app_label,) if target.app_label else ()
 
 
 def _cluster_state() -> tuple[dict[str, PodInfo], dict[str, Replicas]]:

@@ -192,7 +192,7 @@ the Surf tour's depth): an executive sees the Overview and the showpiece tabs; a
 `useCopilotAction`/`useCopilotReadable` generative UI. The top bar's **Guide** (ADR 0032) is the architecture tutorial's
 chat plus frontend tools that open scenarios, tabs and guided demos: a new workspace publishes its story tabs through
 `useStoryDemo` (or `useWorkspaceGuide`) so the guide can reach them. **Settings** = preferences (appearance, LLM
-provider, voice engine); **Platform** (admin) = operations/monitoring (Health, Monitor, Capabilities,
+provider, voice engine); **Platform** (admin) = operations/monitoring (Health with usage, Capabilities,
 Deep Learning). The chat's
 mic dictates into its input (`useDictation.ts`, agui-voice `POST /stt/{scenario_slug}`; Enter sends); the voice button is the conversation
 by voice. Voice mode talks to `agui-voice` over a plain WebSocket; each press sends the chat's tools, context, props and transcript, and

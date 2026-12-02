@@ -2435,20 +2435,119 @@ select:focus {
   margin-bottom: 0.25rem;
 }
 
+/* One colour per state (PlatformStatus.tsx's STATUS_BUCKETS): the card's border, a tint over its whole body, the
+   badge and the bucket heading's dot. Static: nothing animates, so the tab stays quiet when idle. */
+.platform-card,
+.platform-badge,
+.platform-bucket {
+  --state: var(--border-strong);
+}
+
+.platform-card--up,
+.platform-badge--up,
+.platform-bucket--up {
+  --state: var(--green);
+}
+
+.platform-card--degraded,
+.platform-badge--degraded,
+.platform-bucket--degraded {
+  --state: var(--amber);
+}
+
+.platform-card--down,
+.platform-badge--down,
+.platform-bucket--down {
+  --state: var(--red);
+}
+
+.platform-card--stopped,
+.platform-badge--stopped,
+.platform-bucket--stopped {
+  --state: var(--purple);
+}
+
 .platform-card {
-  border-left: 3px solid var(--border);
-}
-
-.platform-card--up {
-  border-left-color: var(--green);
-}
-
-.platform-card--degraded {
-  border-left-color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--state) 45%, transparent);
+  border-left: 4px solid var(--state);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--state) 13%, transparent), transparent 75%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--state) 16%, transparent);
 }
 
 .platform-card--down {
-  border-left-color: var(--red);
+  border-color: var(--red);
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--red) 22%, transparent), transparent 80%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--red) 35%, transparent);
+}
+
+.platform-card--not_deployed {
+  border-style: dashed;
+  border-left-style: dashed;
+  background-image: none;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.platform-card--not_deployed h3 {
+  color: var(--dim);
+}
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--state) 60%, transparent);
+  background: color-mix(in srgb, var(--state) 18%, transparent);
+  color: var(--state);
+  font-weight: 600;
+}
+
+.platform-badge--not_deployed {
+  color: var(--dim);
+}
+
+.platform-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--state);
+  box-shadow: 0 0 6px var(--state);
+}
+
+.platform-badge--not_deployed .platform-dot,
+.platform-bucket--not_deployed .platform-dot {
+  background: transparent;
+  border: 1px solid var(--dim);
+  box-shadow: none;
+}
+
+.platform-bucket {
+  margin-top: 0.9rem;
+}
+
+.platform-bucket h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--state);
+}
+
+.platform-bucket--not_deployed h4 {
+  color: var(--dim);
+}
+
+.platform-bucket-hint {
+  font-size: 0.74rem;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: normal;
+  color: var(--dim);
 }
 
 .platform-card-meta {
@@ -3531,12 +3630,8 @@ select:focus {
 }
 
 /* Health cards: Ping / Start / Stop (PlatformStatus.tsx) */
-.platform-card--stopped {
-  border-left-color: var(--dim);
-}
-
 .platform-card--stopped h3 {
-  color: var(--dim);
+  color: color-mix(in srgb, var(--purple) 55%, var(--text-h));
 }
 
 .platform-card-actions {
@@ -3575,7 +3670,63 @@ select:focus {
   color: var(--red);
 }
 
-/* ── Platform → Monitor (PlatformMonitor.tsx) ──────────────────────────────── */
+/* Health tab: what each card's workloads use now, and what a Start would add against the host's free memory. */
+.platform-card-usage {
+  font-size: 0.78rem;
+  color: var(--dim);
+  margin: 0.35rem 0 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.platform-card-usage strong {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.platform-start-need {
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.platform-start-need--tight {
+  color: var(--red);
+}
+
+.platform-health-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+/* Basic · Advanced — the same pill as a workspace's Executive · Analyst · Engineer switch (overview.css). */
+.platform-view-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.platform-view-switch button {
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  color: var(--dim);
+  padding: 0.22rem 0.8rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.platform-view-switch button:last-child {
+  border-right: none;
+}
+
+.platform-view-switch button.active {
+  background: var(--accent-bg);
+  color: var(--accent-2);
+}
+
+/* ── Platform → Health: usage tiles and workload table (PlatformMonitor.tsx) ──────────────────────────────── */
 
 .monitor-tiles {
   display: grid;
@@ -3848,4 +3999,10 @@ select:focus {
   border-radius: 999px;
   background: var(--accent);
   box-shadow: var(--glow-accent-soft);
+}
+
+/* Purple text on the dark panel needs lifting to stay readable. */
+.platform-badge--stopped,
+.platform-bucket--stopped h4 {
+  color: color-mix(in srgb, var(--purple) 55%, white);
 }
