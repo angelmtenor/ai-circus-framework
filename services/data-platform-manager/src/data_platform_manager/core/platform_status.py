@@ -140,11 +140,14 @@ TARGETS: tuple[Target, ...] = (
         app_label="crm-mcp",
         optional=True,
     ),
+    # Its Service publishes only the mutual-TLS port (k8s/mcp-examples/crm.yaml): the plain health port is reached
+    # on the pod only, and no client certificate is held here, so a connect is the probe.
     Target(
         "crm-api",
         "services",
-        "http://crm-api:8000/healthz",
+        "crm-api:8443",
         "Example customer API behind crm-mcp (per-API tokens only) — optional (make k3s-mcp-examples-up)",
+        probe="tcp",
         app_label="crm-api",
         optional=True,
     ),

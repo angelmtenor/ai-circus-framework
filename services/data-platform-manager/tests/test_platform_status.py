@@ -227,6 +227,15 @@ def test_ping_probes_one_component_several_times() -> None:
     assert all(r.latency_ms is not None for r in results)
 
 
+def test_crm_api_is_probed_on_the_only_port_its_service_publishes() -> None:
+    """crm-api's Service publishes only its mutual-TLS port (8443); probing http://crm-api:8000 timed out and showed
+    a running crm-api as down. No client certificate is held here, so a connect is the probe.
+    """
+    target = platform_status.get_target("crm-api")
+    assert target is not None
+    assert (target.probe, target.url) == ("tcp", "crm-api:8443")
+
+
 def test_get_target() -> None:
     assert platform_status.get_target("langfuse") is not None
     assert platform_status.get_target("nope") is None
