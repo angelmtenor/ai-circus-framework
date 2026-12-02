@@ -4,7 +4,7 @@
 
 The platform's GPU source is NVIDIA's DCGM exporter where it runs (datacenter GPUs on Linux nodes,
 usually from the GPU operator — ADR 0015). It does not run on WSL2 or consumer cards, where this pod's
-NVML reading (core/resources.py, the admin Monitor tab's source) is all there is. So the same readings
+NVML reading (core/resources.py, the admin Health tab's source) is all there is. So the same readings
 are published here under DCGM's metric names, labelled `source="nvml"`: the framework's GPU dashboard
 and alert rules read either source unchanged (`max by (gpu)` absorbs both being present).
 

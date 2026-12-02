@@ -199,6 +199,9 @@ def test_collect_reports_scaled_to_zero_as_stopped_with_start_stop_state(monkeyp
     assert by_name["kafka"].status == "not_deployed"
     assert by_name["kafka"].control is not None and by_name["kafka"].control.state == "not_deployed"
     assert by_name["kafka"].control.deploy_hint == "make k3s-data-platform-up"
+    # Each card names the workloads the usage feed reports it under.
+    assert by_name["langfuse"].workloads == ("clickhouse", "langfuse-web", "langfuse-worker")
+    assert by_name["prediction"].workloads == ("prediction",)
 
 
 def test_ping_probes_one_component_several_times() -> None:
@@ -225,6 +228,15 @@ def test_ping_probes_one_component_several_times() -> None:
     assert [r.ok for r in results] == [True, True, False]
     assert results[2].detail == "HTTP 503"
     assert all(r.latency_ms is not None for r in results)
+
+
+def test_crm_api_is_probed_on_the_only_port_its_service_publishes() -> None:
+    """crm-api's Service publishes only its mutual-TLS port (8443); probing http://crm-api:8000 timed out and showed
+    a running crm-api as down. No client certificate is held here, so a connect is the probe.
+    """
+    target = platform_status.get_target("crm-api")
+    assert target is not None
+    assert (target.probe, target.url) == ("tcp", "crm-api:8443")
 
 
 def test_get_target() -> None:

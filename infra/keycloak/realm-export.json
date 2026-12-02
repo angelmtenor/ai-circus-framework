@@ -4,6 +4,8 @@
   "organizationsEnabled": true,
   "sslRequired": "none",
   "bruteForceProtected": true,
+  "ssoSessionIdleTimeout": 43200,
+  "ssoSessionMaxLifespan": 86400,
   "clientScopes": [
     {
       "name": "organization",
@@ -477,6 +479,10 @@
       {
         "name": "retail_store_manager",
         "description": "surf_retail data product: store manager, rows filtered by the `stores` claim."
+      },
+      {
+        "name": "retail_admin",
+        "description": "surf_retail data product: platform admin (every layer, SQL); the lite-demo admin user's role."
       }
     ]
   }

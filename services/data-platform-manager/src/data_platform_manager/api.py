@@ -14,7 +14,7 @@ Pipeline job status/control (GET/POST /pipeline/jobs*) only works when this
 process is itself running inside a real k3s cluster — see
 core.k8s_jobs.in_cluster_config_available — since a docker-compose deployment
 has no Kubernetes API to call — and so do the Platform page's Start/Stop buttons
-(POST /platform/components/{name}/start|stop) and the Monitor tab's CPU/memory figures
+(POST /platform/components/{name}/start|stop) and the Health tab's CPU/memory figures
 (GET /platform/resources). /roadmap, /gateway/rate-limits, /platform/status (the admin
 dashboard's health feed — probes only, without pod details, outside k8s) and
 POST /platform/components/{name}/ping work in both.
@@ -175,7 +175,7 @@ async def platform_status_endpoint() -> dict[str, object]:
 
 @router.get("/platform/resources", dependencies=[Depends(require_admin)])
 def platform_resources() -> dict[str, object]:
-    """Admin Monitor feed: node CPU/memory against allocatable, per-workload usage against
+    """Admin usage feed (Health tab): node CPU/memory against allocatable, per-workload usage against
     its memory limit (Kubernetes Metrics API, k3s only) and GPU telemetry (NVML) — see
     core.resources. Unavailable parts come back as `available: false` + a reason, not errors.
     """

@@ -27,6 +27,7 @@ from typing import Literal, cast
 
 from kubernetes import client, config
 from kubernetes.client.exceptions import ApiException
+from kubernetes.utils import parse_quantity
 
 from data_platform_manager.core.k8s_jobs import NAMESPACE
 
@@ -117,10 +118,11 @@ def controllable_workload_names() -> set[str]:
 
 @dataclass(frozen=True)
 class Replicas:
-    """A workload's desired vs. ready replica count."""
+    """A workload's desired vs. ready replica count, and one replica's memory limit (None: a container sets none)."""
 
     desired: int
     ready: int
+    memory_limit_bytes: int | None = None
 
 
 class NotDeployedError(Exception):
@@ -140,8 +142,30 @@ def list_replicas() -> dict[str, Replicas]:
             continue
         desired = item.spec.replicas if item.spec and item.spec.replicas is not None else 1
         ready = (item.status.ready_replicas if item.status else None) or 0
-        result[name] = Replicas(desired=desired, ready=ready)
+        result[name] = Replicas(desired=desired, ready=ready, memory_limit_bytes=_template_memory_limit(item))
     return result
+
+
+def _template_memory_limit(item: client.V1Deployment | client.V1StatefulSet) -> int | None:
+    """One replica's memory limit, from the pod template: read while scaled to 0 too, so a Start can say what it
+    will take before it runs. None when a container sets no limit (no ceiling to quote).
+    """
+    template = item.spec.template.spec if item.spec and item.spec.template else None
+    containers = (template.containers or []) if template else []
+    limits = [((c.resources.limits or {}) if c.resources else {}).get("memory") for c in containers]
+    if not limits or None in limits:
+        return None
+    return sum(int(parse_quantity(limit)) for limit in limits)
+
+
+def memory_limit(service: OptionalService, replicas: dict[str, Replicas]) -> int | None:
+    """What starting `service` may add at most: one replica of each deployed workload now at 0, by memory limit
+    (0 when everything already runs; None when one of them sets no limit).
+    """
+    off = [replicas[w.name] for w in service.workloads if w.name in replicas and replicas[w.name].desired == 0]
+    if any(r.memory_limit_bytes is None for r in off):
+        return None
+    return sum(r.memory_limit_bytes or 0 for r in off)
 
 
 def service_state(service: OptionalService, replicas: dict[str, Replicas]) -> ServiceState:

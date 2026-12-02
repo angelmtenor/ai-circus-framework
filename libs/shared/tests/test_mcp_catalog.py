@@ -80,6 +80,21 @@ def test_librechat_reaches_every_server_through_the_gateway_with_the_users_own_t
     assert config["mcpSettings"] == {"allowedAddresses": [catalog.gateway.removeprefix("http://")]}
 
 
+def test_every_open_webui_connection_carries_the_path_its_admin_page_requires() -> None:
+    """Open WebUI's admin page (GET /api/v1/configs/tool_servers) answers 500 when a connection has no `path`, while
+    chats keep working, so nothing else would catch it. Pinned in the k8s manifest and in docker-compose.yml."""
+    manifest = yaml.safe_load_all((REPO / "k8s" / "chat-ui" / "open-webui.yaml").read_text())
+    deployment = next(d for d in manifest if d and d["kind"] == "Deployment")
+    (container,) = (c for c in deployment["spec"]["template"]["spec"]["containers"] if c["name"] == "open-webui")
+    k8s = next(e["value"] for e in container["env"] if e["name"] == "TOOL_SERVER_CONNECTIONS")
+    compose = yaml.safe_load((REPO / "docker-compose.yml").read_text())
+    compose_value = compose["services"]["open-webui"]["environment"]["TOOL_SERVER_CONNECTIONS"]
+    for value in (k8s, compose_value):
+        connections = json.loads(value)
+        assert connections, "Open WebUI has no MCP connection"
+        assert all(c["path"] == "" for c in connections)
+
+
 def test_the_lite_profile_lists_only_the_kit_servers_it_deploys() -> None:
     """docs/adr/0027: the MCP lite profile runs no scenario door, so its chat UIs list the kit servers only, each
     exactly as the full profile lists it; LibreChat's file is otherwise the full profile's."""

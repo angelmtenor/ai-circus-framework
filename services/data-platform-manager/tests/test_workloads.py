@@ -83,6 +83,38 @@ def test_service_state(replicas: dict[str, Replicas], expected: str) -> None:
     assert workloads.service_state(_SERVICE, replicas) == expected
 
 
+_MIB = 1024**2
+
+
+@pytest.mark.parametrize(
+    ("replicas", "expected"),
+    [
+        ({"db": Replicas(0, 0, 512 * _MIB), "web": Replicas(0, 0, 256 * _MIB)}, 768 * _MIB),
+        # Partly stopped: a Start adds only what is at 0 (Langfuse with ClickHouse still up).
+        ({"db": Replicas(1, 1, 512 * _MIB), "web": Replicas(0, 0, 256 * _MIB)}, 256 * _MIB),
+        ({"db": Replicas(1, 1, 512 * _MIB), "web": Replicas(1, 1, 256 * _MIB)}, 0),
+        ({"db": Replicas(0, 0, None), "web": Replicas(0, 0, 256 * _MIB)}, None),  # no limit: nothing to quote
+    ],
+)
+def test_memory_limit_is_what_a_start_may_add(replicas: dict[str, Replicas], expected: int | None) -> None:
+    assert workloads.memory_limit(_SERVICE, replicas) == expected
+
+
+def test_a_workloads_memory_limit_is_read_from_its_pod_template() -> None:
+    def item(*limits: str | None) -> client.V1Deployment:
+        containers = [
+            client.V1Container(
+                name=f"c{i}", resources=client.V1ResourceRequirements(limits={"memory": m} if m else None)
+            )
+            for i, m in enumerate(limits)
+        ]
+        template = client.V1PodTemplateSpec(spec=client.V1PodSpec(containers=containers))
+        return client.V1Deployment(spec=client.V1DeploymentSpec(selector=client.V1LabelSelector(), template=template))
+
+    assert workloads._template_memory_limit(item("1Gi", "256Mi")) == 1280 * _MIB
+    assert workloads._template_memory_limit(item("1Gi", None)) is None
+
+
 class _FakeApps:
     """Records every scale patch; `missing` names answer 404, `broken` ones 403."""
 
@@ -155,9 +187,12 @@ def test_unknown_service_is_a_key_error(fake_apps: _FakeApps) -> None:
 
 def test_list_replicas_reads_deployments_and_statefulsets(monkeypatch: pytest.MonkeyPatch) -> None:
     def workload(name: str, desired: int | None, ready: int | None) -> SimpleNamespace:
+        container = SimpleNamespace(resources=SimpleNamespace(limits={"memory": "1Gi"}))
         return SimpleNamespace(
             metadata=SimpleNamespace(name=name),
-            spec=SimpleNamespace(replicas=desired),
+            spec=SimpleNamespace(
+                replicas=desired, template=SimpleNamespace(spec=SimpleNamespace(containers=[container]))
+            ),
             status=SimpleNamespace(ready_replicas=ready),
         )
 
@@ -171,7 +206,8 @@ def test_list_replicas_reads_deployments_and_statefulsets(monkeypatch: pytest.Mo
     monkeypatch.setattr(workloads.config, "load_incluster_config", lambda: None)
     monkeypatch.setattr(client, "AppsV1Api", Apps)
     assert workloads.list_replicas() == {
-        "mlflow": Replicas(0, 0),
-        "assistant": Replicas(1, 1),
-        "postgres": Replicas(1, 1),  # unset spec.replicas means 1
+        # Each with one replica's memory limit, read from the pod template even while scaled to 0.
+        "mlflow": Replicas(0, 0, 1024**3),
+        "assistant": Replicas(1, 1, 1024**3),
+        "postgres": Replicas(1, 1, 1024**3),  # unset spec.replicas means 1
     }

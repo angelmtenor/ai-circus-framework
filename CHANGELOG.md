@@ -4,6 +4,29 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v0.71.0 — 2026-12-02
+
+### Added
+- **One Platform tab for health and usage:** Health now shows what the machine has left (host memory first, then
+  k3s memory, CPU and GPU) above every component's card, so what to stop and the button that stops it are on one
+  page; the Monitor tab is gone. Each card shows what its workloads use, a Start says how much memory it may add
+  against what is still free, cards are grouped by state, and the table of every workload against its memory limit
+  closes the page. A **Basic · Advanced** switch: Advanced adds the trends, probe latency, pod details, Ping and
+  console links.
+- **A lite-demo admin user** (`admin@lite-demo.local`) for the chat UIs: surf_retail's `retail_admin` role and every
+  CRM tool.
+
+### Changed
+- **Chat sessions follow Keycloak's:** the realm's SSO session idles out after 12 h (24 h at most), and neither Open
+  WebUI's sign-in nor LibreChat's refresh cookie outlives it, so a chat no longer looks signed in while every MCP call
+  fails.
+
+### Fixed
+- **Open WebUI's admin Integrations page** answered 500: every generated MCP connection now carries the `path` its
+  admin API requires.
+- **crm-api showed as down** on the Platform page while running: it is probed on the only port its Service publishes.
+- **A partly stopped service** (Langfuse with ClickHouse still up) offered only Stop; it now offers Start and Stop.
+
 ## v0.70.0 — 2026-11-30
 
 ### Added
