@@ -391,11 +391,14 @@ def chat_ui_connections(catalog: Catalog) -> list[dict[str, Any]]:
 
     Visible to every signed-in user: Open WebUI grants a connection to a group by its internal id, which only
     exists after that group's first sign-in. Visibility is not the control; the door or the server's policy is.
+    `path` is unused by an MCP connection, but Open WebUI's admin page (GET /api/v1/configs/tool_servers) requires
+    it on every connection and answers 500 without it.
     """
     return [
         {
             "type": "mcp",
             "url": f"{catalog.gateway}/mcp/{s.name}",
+            "path": "",
             "auth_type": "system_oauth",
             "key": "",
             "config": {
@@ -415,7 +418,7 @@ def _connections_json(catalog: Catalog, indent: str) -> list[str]:
         return [indent + "[]"]
     lines: list[str] = []
     for i, c in enumerate(connections):
-        head = {k: c[k] for k in ("type", "url", "auth_type", "key")}
+        head = {k: c[k] for k in ("type", "url", "path", "auth_type", "key")}
         first = "[" if i == 0 else " "
         last = "]" if i == len(connections) - 1 else ","
         lines += [
