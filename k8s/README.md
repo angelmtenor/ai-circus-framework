@@ -123,7 +123,7 @@ and `setup_gpu_containers.sh` looks for `nvidia-smi` in `/usr/lib/wsl/lib` itsel
 
 On a GPU cluster `make k3s-up` also runs `make k3s-gpu-telemetry`: it patches
 `data-platform-manager` onto the `nvidia` RuntimeClass with `NVIDIA_DRIVER_CAPABILITIES=utility`
-(`k8s/gpu/`), so the admin **Platform → Monitor** tab can read GPU utilization, memory,
+(`k8s/gpu/`), so the admin **Platform → Health** tab can read GPU utilization, memory,
 temperature and power through NVML. It never requests `nvidia.com/gpu` (training Jobs keep the
 GPU) and gets no CUDA libraries; on a CPU-only cluster the target does nothing.
 
@@ -170,7 +170,7 @@ While lite, voice mode and `mlflow.localhost` are unavailable and the Platform h
 shows those two as stopped (every other view is unaffected — `make k3s-verify` still passes). The
 same dashboard can do this per service without `make`: **Platform → Health** has Start/Stop on
 the optional services (`agui-voice`, `mlflow`, Langfuse web + worker + ClickHouse, `dl-inference`,
-`kafka`), and **Platform → Monitor** shows which pods are actually using the memory. The scale
+`kafka`), and the same tab shows which pods are actually using the memory. The scale
 is cluster state, so it survives a plain `k3s-pause`/`k3s-resume`; `make k3s-up` (a fresh
 `kubectl apply -k`) or `make k3s-full` restores every replica. `make k3s-wait` works unchanged in
 either mode — `kubectl rollout status` reports a 0-replica Deployment as rolled out immediately.
@@ -224,7 +224,8 @@ docs/adr/0031): MCP clients on this machine (Claude Code, MCP Inspector…) reac
 The optional chat UI, `make k3s-chat-ui-up` (docs/adr/0021), serves Open WebUI at `http://chat.localhost`.
 It first runs `scripts/chat_ui_identity.py`, which brings the live Keycloak realm up to
 `infra/keycloak/realm-export.json` (`--import-realm` only applies that file on a realm's first boot),
-creates the `lite-demo` tenant with `analyst@lite-demo.local` and `manager@lite-demo.local` (the
+creates the `lite-demo` tenant with `admin@lite-demo.local` (the most reach), `analyst@lite-demo.local` and
+`manager@lite-demo.local` (the
 password is `CHAT_UI_DEMO_PASSWORD` in `.env`, generated with the other `CHAT_UI_*` keys) and grants it
 the scenarios the chat reaches. Keycloak's login asks for the username first, then the password
 (organizations are on). In a chat, switch a door on from the Integrations menu (Tools). `make
@@ -325,9 +326,9 @@ set on a local k3d cluster:
   Both manifests carry an `ensure-database` init container (idempotent `CREATE DATABASE`) because
   `postgres.yaml`'s init script only ever runs on a fresh volume. `data-platform-manager`'s Role
   additionally lists pods and Deployments/StatefulSets (read-only) so the admin Platform dashboard
-  can show readiness/restarts/"stopped", reads the Metrics API for the Monitor tab, and may scale
+  can show readiness/restarts/"stopped", reads the Metrics API for the Health tab's usage tiles, and may scale
   only the optional workloads named in its `resourceNames` (the Start/Stop buttons) — the same
-  dashboard works on docker-compose, minus the pod detail, Start/Stop and Monitor. The MLflow image is built by
+  dashboard works on docker-compose, minus the pod detail, Start/Stop and the usage tiles. The MLflow image is built by
   `make k3s-build` from `infra/mlflow/Dockerfile` (not `services/*` — it isn't a cookiecutter
   service, just the official MLflow with a Postgres driver and boto3 added).
 - **SeaweedFS runs with `-master.volumePreallocate=false`** (same in `docker-compose.yml`).

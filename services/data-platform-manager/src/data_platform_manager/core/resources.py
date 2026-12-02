@@ -115,7 +115,7 @@ class GpuReport:
 
 @dataclass(frozen=True)
 class ResourceReport:
-    """The whole Monitor tab payload."""
+    """The whole usage payload of the Health tab."""
 
     checked_at: str
     available: bool

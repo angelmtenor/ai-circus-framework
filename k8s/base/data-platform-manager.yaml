@@ -14,7 +14,7 @@
 # status dashboard falls back to health probes alone.
 #
 # On a GPU cluster `make k3s-up` also patches this Deployment with k8s/gpu/'s
-# read-only GPU telemetry access (the Monitor tab's GPU tiles) — see that file.
+# read-only GPU telemetry access (the Health tab's GPU tiles) — see that file.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -51,7 +51,7 @@ rules:
     resourceNames: ["agui-voice", "mlflow", "clickhouse", "langfuse-web", "langfuse-worker", "dl-inference", "kafka",
                     "dagster", "superset", "openmetadata", "om-search"]
     verbs: ["get", "patch", "update"]
-  # The Monitor tab's per-pod CPU/memory (metrics-server). Read-only.
+  # The Health tab's per-pod CPU/memory (metrics-server). Read-only.
   - apiGroups: ["metrics.k8s.io"]
     resources: ["pods"]
     verbs: ["get", "list"]
@@ -72,7 +72,7 @@ roleRef:
 ---
 # Cluster-scoped (Nodes are not namespaced), read-only: the admin console's Deep Learning
 # tab reports whether any node advertises `nvidia.com/gpu` — and data-platform-manager
-# only requests a GPU for a dl-training Job when one does — and the Monitor tab shows each
+# only requests a GPU for a dl-training Job when one does — and the Health tab shows each
 # node's CPU/memory usage (metrics-server) against its allocatable capacity. Get/list on
 # nodes and their metrics, nothing else.
 apiVersion: rbac.authorization.k8s.io/v1

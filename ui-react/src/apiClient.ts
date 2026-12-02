@@ -1709,6 +1709,8 @@ export type ServiceControl = {
   state: ServiceState;
   deploy_hint: string;
   stop_effect: string;
+  /** The most a Start may add: one replica of each workload now at 0, by memory limit (null: one sets no limit). */
+  memory_limit_bytes?: number | null;
 };
 
 export type ComponentStatus = {
@@ -1724,6 +1726,8 @@ export type ComponentStatus = {
   pod: PodInfo | null;
   /** Only for optional components, and only inside k8s — drives the Start/Stop button. */
   control: ServiceControl | null;
+  /** The `app` labels of its workloads — what GET /platform/resources reports its usage under. */
+  workloads?: string[];
 };
 
 export type PlatformStatus = {

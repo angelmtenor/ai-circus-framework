@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
-import { getPlatformResources, type GpuDevice, type ResourceReport, type WorkloadUsage } from "./apiClient";
+import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { type GpuDevice, type ResourceReport, type WorkloadUsage } from "./apiClient";
+import { formatBytes, formatCpu, HISTORY_POINTS, pct, sampleOf, type Sample, type Usage } from "./platformUsage";
 
 /**
- * Admin Platform → **Monitor** tab: live CPU / memory / GPU usage of the cluster and of
+ * Admin Platform → **Health** tab, its usage half: live CPU / memory / GPU usage of the cluster and of
  * every workload, from data-platform-manager's GET /platform/resources (see its
  * core/resources.py): the Kubernetes Metrics API for CPU/memory, NVML for the GPU, and the
  * host's own memory + swap. Memory leads, answering "is the cluster about to run out?": the
@@ -11,24 +12,11 @@ import { getPlatformResources, type GpuDevice, type ResourceReport, type Workloa
  * server keeps no history — the sparklines are this tab's own samples, kept only while it
  * is open (a few minutes), which is all a "what is eating my laptop right now" view needs.
  *
- * Forms: a KPI row of stat tiles (value + meter against capacity + sparkline trend), then
- * a table for the per-workload breakdown (too many rows for a chart; each row's memory
- * meter is against that pod's own limit — the number that predicts an OOM kill).
+ * Forms: a KPI row of stat tiles (value + meter against capacity, plus a sparkline trend in the
+ * Advanced view), then a table for the per-workload breakdown (both views: too many rows for a
+ * chart; each row's memory meter is against that pod's own limit — the number that predicts an OOM
+ * kill). PlatformStatus.tsx puts them above the component cards, whose Start/Stop act on what they show.
  */
-
-const POLL_SECONDS = 5;
-const HISTORY_POINTS = 72; // 6 minutes at 5 s
-const GIB = 1024 ** 3;
-const MIB = 1024 ** 2;
-
-type Sample = {
-  t: number;
-  cpu: number | null;
-  memory: number | null;
-  hostMemory: number | null;
-  gpu: number | null;
-  gpuMemory: number | null;
-};
 
 type Severity = "ok" | "warn" | "crit";
 
@@ -42,37 +30,6 @@ const SEVERITY_LABEL: Record<Severity, string | null> = { ok: null, warn: "high"
 // The host's used share: past these the kernel starts swapping hard, then OOM-killing pods.
 const HOST_WARN_PCT = 80;
 const HOST_CRIT_PCT = 90;
-
-function formatBytes(bytes: number): string {
-  if (bytes >= GIB) return `${(bytes / GIB).toFixed(1)} GiB`;
-  return `${Math.round(bytes / MIB)} MiB`;
-}
-
-function formatCpu(cores: number): string {
-  if (cores >= 1) return `${cores.toFixed(2)} cores`;
-  return `${Math.round(cores * 1000)}m`;
-}
-
-function pct(used: number | null, total: number | null): number | null {
-  if (used === null || total === null || total <= 0) return null;
-  return Math.min(100, (used / total) * 100);
-}
-
-function sampleOf(report: ResourceReport): Sample {
-  const cpuUsed = report.nodes.reduce((s, n) => s + n.cpu_cores, 0);
-  const cpuTotal = report.nodes.reduce((s, n) => s + n.cpu_allocatable_cores, 0);
-  const memUsed = report.nodes.reduce((s, n) => s + n.memory_bytes, 0);
-  const memTotal = report.nodes.reduce((s, n) => s + n.memory_allocatable_bytes, 0);
-  const gpu = report.gpu.devices[0];
-  return {
-    t: Date.parse(report.checked_at),
-    cpu: report.available ? pct(cpuUsed, cpuTotal) : null,
-    memory: report.available ? pct(memUsed, memTotal) : null,
-    hostMemory: report.host ? pct(report.host.total_bytes - report.host.available_bytes, report.host.total_bytes) : null,
-    gpu: gpu?.utilization_pct ?? null,
-    gpuMemory: gpu ? pct(gpu.memory_used_bytes, gpu.memory_total_bytes) : null,
-  };
-}
 
 /** Same-ramp meter: the fill carries severity; the track is a light step of the same hue. */
 function Meter({ value, label, warnAt, critAt }: { value: number; label: string; warnAt?: number; critAt?: number }) {
@@ -147,7 +104,7 @@ function Sparkline({ samples, pick, label }: { samples: Sample[]; pick: (s: Samp
       <div className="monitor-spark-readout" aria-live="off">
         {hovered
           ? `${hovered.v.toFixed(0)}% at ${new Date(hovered.t).toLocaleTimeString()}`
-          : `last ${Math.round((samples.length * POLL_SECONDS) / 60) || "<1"} min`}
+          : `last ${samples.length > 1 ? Math.round((samples[samples.length - 1].t - samples[0].t) / 60000) || "<1" : "<1"} min`}
       </div>
       {width > 0 && (
         <svg
@@ -183,6 +140,7 @@ function StatTile({
   critAt,
   labels = SEVERITY_LABEL,
   alert,
+  trend = true,
 }: {
   label: string;
   /** A 0–100 share: drives the meter, the severity and the sparkline. */
@@ -200,6 +158,8 @@ function StatTile({
   labels?: Record<Severity, string | null>;
   /** An always-critical condition that outranks the share (e.g. the kubelet's MemoryPressure). */
   alert?: string | null;
+  /** The sparkline: the Advanced view's. */
+  trend?: boolean;
 }) {
   const sev = value !== null ? severity(value, warnAt, critAt) : "ok";
   const badge = alert ?? labels[sev];
@@ -220,7 +180,7 @@ function StatTile({
           </div>
           {sub && <div className="settings-card-model">{sub}</div>}
           {meter && value !== null && <Meter value={value} label={label} warnAt={warnAt} critAt={critAt} />}
-          <Sparkline samples={samples} pick={pick} label={label} />
+          {trend && <Sparkline samples={samples} pick={pick} label={label} />}
           {footer && <div className="settings-card-model monitor-tile-footer">{footer}</div>}
         </>
       )}
@@ -264,27 +224,9 @@ function WorkloadRow({ w }: { w: WorkloadUsage }) {
   );
 }
 
-export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; accessToken: string | null }) {
-  const [report, setReport] = useState<ResourceReport | null>(null);
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    getPlatformResources(baseUrl, accessToken)
-      .then((r) => {
-        setReport(r);
-        setError(null);
-        setSamples((prev) => [...prev, sampleOf(r)].slice(-HISTORY_POINTS));
-      })
-      .catch((e) => setError((e as Error).message));
-  }, [baseUrl, accessToken]);
-
-  useEffect(() => {
-    load();
-    const id = setInterval(load, POLL_SECONDS * 1000);
-    return () => clearInterval(id);
-  }, [load]);
-
+/** The headline tiles: k3s memory, host memory (the real headroom), CPU and GPU. */
+export function UsageTiles({ usage, advanced }: { usage: Usage; advanced: boolean }) {
+  const { report, samples, error } = usage;
   if (!report) {
     return error ? <p className="error">{error}</p> : <div className="app-loading">Reading cluster metrics…</div>;
   }
@@ -293,7 +235,6 @@ export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; 
   const cpuTotal = report.nodes.reduce((s, n) => s + n.cpu_allocatable_cores, 0);
   const memUsed = report.nodes.reduce((s, n) => s + n.memory_bytes, 0);
   const memTotal = report.nodes.reduce((s, n) => s + n.memory_allocatable_bytes, 0);
-  const podMemory = report.workloads.reduce((s, w) => s + w.memory_bytes, 0);
   const current = samples[samples.length - 1] ?? sampleOf(report);
   const gpu = report.gpu.devices[0] ?? null;
   const metricsReason = report.available ? null : report.reason;
@@ -302,25 +243,8 @@ export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; 
 
   return (
     <>
-      <p className="panel-hint">
-        Live usage, refreshed every {POLL_SECONDS}s (CPU/memory come from metrics-server's ~15 s windows; GPU is read directly
-        through NVML). <strong>Host memory</strong> is the real headroom — it runs out before k3s's own share does when other
-        things on the machine use RAM too. Short of memory? Stop an optional service from the <strong>Health</strong> tab.
-        {` Last read: ${new Date(report.checked_at).toLocaleTimeString()}.`}
-      </p>
       {error && <p className="error">{error}</p>}
-
       <div className="monitor-tiles">
-        <StatTile
-          label="Memory — k3s"
-          value={current.memory}
-          sub={report.available ? `${formatBytes(memUsed)} of ${formatBytes(memTotal)} used by the cluster` : undefined}
-          meter
-          samples={samples}
-          pick={(s) => s.memory}
-          unavailable={metricsReason}
-          alert={pressure ? "memory pressure — evicting" : null}
-        />
         <StatTile
           label="Host memory"
           value={current.hostMemory}
@@ -338,6 +262,18 @@ export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; 
               : undefined
           }
           unavailable={host ? null : "Host memory unreadable from this pod."}
+          trend={advanced}
+        />
+        <StatTile
+          label="Memory — k3s"
+          value={current.memory}
+          sub={report.available ? `${formatBytes(memUsed)} of ${formatBytes(memTotal)} used by the cluster` : undefined}
+          meter
+          samples={samples}
+          pick={(s) => s.memory}
+          unavailable={metricsReason}
+          alert={pressure ? "memory pressure — evicting" : null}
+          trend={advanced}
         />
         <StatTile
           label="CPU"
@@ -347,6 +283,7 @@ export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; 
           samples={samples}
           pick={(s) => s.cpu}
           unavailable={metricsReason}
+          trend={advanced}
         />
         <StatTile
           label="GPU"
@@ -357,8 +294,9 @@ export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; 
           pick={(s) => s.gpu}
           footer={gpu ? gpuFooter(gpu) : undefined}
           unavailable={report.gpu.available ? null : report.gpu.reason}
+          trend={advanced}
         />
-        {gpu && (
+        {gpu && advanced && (
           <StatTile
             label="GPU memory"
             value={current.gpuMemory}
@@ -374,34 +312,40 @@ export function PlatformMonitorTab({ baseUrl, accessToken }: { baseUrl: string; 
           />
         )}
       </div>
-
-      {report.available && (
-        <section className="platform-group">
-          <h3>Workloads</h3>
-          <p className="panel-hint">
-            Every running pod in the platform namespace, heaviest first — {formatBytes(podMemory)} of the node's {formatBytes(memUsed)}{" "}
-            in use (the rest is k3s itself and system pods). The meter is each workload's memory against its own limit: past ~85 % it is
-            the next one the kernel OOM-kills.
-          </p>
-          <div className="monitor-table-wrap">
-            <table className="data-table monitor-table">
-              <thead>
-                <tr>
-                  <th>Workload</th>
-                  <th title="millicores — 1000m = 1 core">CPU</th>
-                  <th>Memory</th>
-                  <th>Of its limit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.workloads.map((w) => (
-                  <WorkloadRow key={w.name} w={w} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </>
+  );
+}
+
+/** Every running workload, heaviest first, each against its own memory limit (the Advanced view). */
+export function WorkloadTable({ report }: { report: ResourceReport }) {
+  if (!report.available) return null;
+  const memUsed = report.nodes.reduce((s, n) => s + n.memory_bytes, 0);
+  const podMemory = report.workloads.reduce((s, w) => s + w.memory_bytes, 0);
+  return (
+    <section className="platform-group">
+      <h3>Workloads</h3>
+      <p className="panel-hint">
+        Every running pod in the platform namespace, heaviest first — {formatBytes(podMemory)} of the node's {formatBytes(memUsed)}{" "}
+        in use (the rest is k3s itself and system pods). The meter is each workload's memory against its own limit: past ~85 % it is
+        the next one the kernel OOM-kills.
+      </p>
+      <div className="monitor-table-wrap">
+        <table className="data-table monitor-table">
+          <thead>
+            <tr>
+              <th>Workload</th>
+              <th title="millicores — 1000m = 1 core">CPU</th>
+              <th>Memory</th>
+              <th>Of its limit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.workloads.map((w) => (
+              <WorkloadRow key={w.name} w={w} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

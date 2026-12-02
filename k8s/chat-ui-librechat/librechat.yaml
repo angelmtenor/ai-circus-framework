@@ -145,6 +145,8 @@ spec:
             # Keep the user's own Keycloak tokens (not LibreChat's) and refresh them from the session: the MCP
             # headers' {{LIBRECHAT_OPENID_ACCESS_TOKEN}} is that access token.
             - {name: OPENID_REUSE_TOKENS, value: "true"}
+            # Its refresh cookie (ms) never outlives the Keycloak session it refreshes (realm idle 12 h).
+            - {name: REFRESH_TOKEN_EXPIRY, value: "43200000"}
             # The MCP gateway binds a session to the token that opened it (403 "owner mismatch" on another one), and
             # LibreChat keeps a user's connection open across a token refresh: after a refresh its next call is
             # refused once, the connection reopens and the model is told to retry. Closing idle connections after 5

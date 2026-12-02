@@ -1206,6 +1206,7 @@ services:
       ENABLE_PASSWORD_AUTH: "false"
       ENABLE_SIGNUP: "false"
       ENABLE_OAUTH_SIGNUP: "true"
+      JWT_EXPIRES_IN: 12h  # never outlives the Keycloak session (k8s/chat-ui/open-webui.yaml)
       DEFAULT_USER_ROLE: user
       OAUTH_PROVIDER_NAME: Keycloak
       OAUTH_CLIENT_ID: open-webui
@@ -1230,25 +1231,25 @@ services:
       ANONYMIZED_TELEMETRY: "false"
       # BEGIN generated from mcp/catalog.yaml (scripts/generate_mcp_catalog.py): edit the catalog, not this block
       TOOL_SERVER_CONNECTIONS: >-
-        [{"type": "mcp", "url": "http://llm-gateway:4000/mcp/ai_circus_reference", "auth_type": "system_oauth", "key": "",
+        [{"type": "mcp", "url": "http://llm-gateway:4000/mcp/ai_circus_reference", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "ai_circus_reference", "name": "AI Circus reference notes", "description": "Search and read the AI Circus reference notes (read-only)"}},
-         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/surf_retail", "auth_type": "system_oauth", "key": "",
+         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/surf_retail", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "surf_retail", "name": "Angel's Surf Co. data", "description": "Governed sales metrics and records of Angel's Surf Co., filtered by your role (read-only)"}},
-         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/framework_architecture", "auth_type": "system_oauth", "key": "",
+         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/framework_architecture", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "framework_architecture", "name": "AI Circus Framework architecture", "description": "Search and read this framework's architecture guides, ADRs and component map (read-only)"}},
-         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/water_reservoirs_drought", "auth_type": "system_oauth", "key": "",
+         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/water_reservoirs_drought", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "water_reservoirs_drought", "name": "Reservoirs & drought watch", "description": "Drought state, storage forecasts, what-if, measures and the drought plan of a water utility (read-only)"}},
-         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/financial_crime_desk", "auth_type": "system_oauth", "key": "",
+         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/financial_crime_desk", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "financial_crime_desk", "name": "Financial crime transfer screening", "description": "The transfer screening model: what it is for, and how likely one transfer is to be escalated, and why (read-only)"}},
-         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/insurance_portfolio", "auth_type": "system_oauth", "key": "",
+         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/insurance_portfolio", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "insurance_portfolio", "name": "Insurance retention", "description": "The policy lapse model: what it is for, and the lapse risk and reasons of one policy (read-only)"}},
-         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/crm", "auth_type": "system_oauth", "key": "",
+         {"type": "mcp", "url": "http://llm-gateway:4000/mcp/crm", "path": "", "auth_type": "system_oauth", "key": "",
           "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
           "info": {"id": "crm", "name": "Customers (CRM)", "description": "Customers of the organisation's shops you may see, with masked contact details (read-only)"}}]
       # END generated from mcp/catalog.yaml
@@ -1320,6 +1321,7 @@ services:
       OPENID_AUTO_REDIRECT: "true"
       OPENID_USE_END_SESSION_ENDPOINT: "true"
       OPENID_REUSE_TOKENS: "true"
+      REFRESH_TOKEN_EXPIRY: "43200000"  # 12 h in ms: never outlives the Keycloak session
       MCP_USER_CONNECTION_IDLE_TIMEOUT: "300000"
       SESSION_COOKIE_SECURE: "false"
       ENDPOINTS: custom,agents
