@@ -1206,6 +1206,7 @@ services:
       ENABLE_PASSWORD_AUTH: "false"
       ENABLE_SIGNUP: "false"
       ENABLE_OAUTH_SIGNUP: "true"
+      JWT_EXPIRES_IN: 12h  # never outlives the Keycloak session (k8s/chat-ui/open-webui.yaml)
       DEFAULT_USER_ROLE: user
       OAUTH_PROVIDER_NAME: Keycloak
       OAUTH_CLIENT_ID: open-webui
@@ -1320,6 +1321,7 @@ services:
       OPENID_AUTO_REDIRECT: "true"
       OPENID_USE_END_SESSION_ENDPOINT: "true"
       OPENID_REUSE_TOKENS: "true"
+      REFRESH_TOKEN_EXPIRY: "43200000"  # 12 h in ms: never outlives the Keycloak session
       MCP_USER_CONNECTION_IDLE_TIMEOUT: "300000"
       SESSION_COOKIE_SECURE: "false"
       ENDPOINTS: custom,agents

@@ -224,7 +224,8 @@ docs/adr/0031): MCP clients on this machine (Claude Code, MCP Inspector…) reac
 The optional chat UI, `make k3s-chat-ui-up` (docs/adr/0021), serves Open WebUI at `http://chat.localhost`.
 It first runs `scripts/chat_ui_identity.py`, which brings the live Keycloak realm up to
 `infra/keycloak/realm-export.json` (`--import-realm` only applies that file on a realm's first boot),
-creates the `lite-demo` tenant with `analyst@lite-demo.local` and `manager@lite-demo.local` (the
+creates the `lite-demo` tenant with `admin@lite-demo.local` (the most reach), `analyst@lite-demo.local` and
+`manager@lite-demo.local` (the
 password is `CHAT_UI_DEMO_PASSWORD` in `.env`, generated with the other `CHAT_UI_*` keys) and grants it
 the scenarios the chat reaches. Keycloak's login asks for the username first, then the password
 (organizations are on). In a chat, switch a door on from the Integrations menu (Tools). `make

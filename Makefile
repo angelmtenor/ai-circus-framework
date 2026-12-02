@@ -533,7 +533,7 @@ k3s-vllm-up: ## Deploy the optional vLLM overlay (k8s/llm-serving/, needs a GPU,
 k3s-vllm-down: ## Remove the vLLM overlay and free the GPU. Keeps the weights' volume: `kubectl -n ai-circus delete pvc vllm-model-cache` to reclaim it
 	@kubectl -n ai-circus delete deployment,service vllm --ignore-not-found
 
-k3s-chat-ui-up: ## OPTIONAL chat UI (k8s/chat-ui/, ADR 0021): Open WebUI at http://chat.localhost, Keycloak sign-in, MCP doors through the gateway with each user's token. Brings the live Keycloak realm up to infra/keycloak/realm-export.json, creates the lite-demo tenant (analyst@ / manager@lite-demo.local, password CHAT_UI_DEMO_PASSWORD in .env) and its entitlements. Never part of k3s-all
+k3s-chat-ui-up: ## OPTIONAL chat UI (k8s/chat-ui/, ADR 0021): Open WebUI at http://chat.localhost, Keycloak sign-in, MCP doors through the gateway with each user's token. Brings the live Keycloak realm up to infra/keycloak/realm-export.json, creates the lite-demo tenant (admin@ / analyst@ / manager@lite-demo.local, password CHAT_UI_DEMO_PASSWORD in .env) and its entitlements. Never part of k3s-all
 	@./scripts/k3s_portforward.sh status "$(K3S_CLUSTER)" >/dev/null 2>&1 || $(MAKE) --no-print-directory k3s-portforward
 	@python3 scripts/chat_ui_identity.py --cluster "$(K3S_CLUSTER)"
 	@./scripts/k3s_generate_secrets.sh >/dev/null

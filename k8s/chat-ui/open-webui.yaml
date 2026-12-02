@@ -59,6 +59,9 @@ spec:
             - {name: ENABLE_PASSWORD_AUTH, value: "false"}
             - {name: ENABLE_SIGNUP, value: "false"}
             - {name: ENABLE_OAUTH_SIGNUP, value: "true"}
+            # Its own sign-in never outlives the Keycloak session (realm idle 12 h): past that the stored token cannot
+            # be refreshed and every MCP call fails with "No OAuth access token available" while the page looks signed in.
+            - {name: JWT_EXPIRES_IN, value: "12h"}
             - {name: DEFAULT_USER_ROLE, value: "user"}
             - {name: OAUTH_PROVIDER_NAME, value: "Keycloak"}
             - {name: OAUTH_CLIENT_ID, value: "open-webui"}
