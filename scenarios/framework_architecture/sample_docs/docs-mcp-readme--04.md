@@ -2,7 +2,8 @@
 
 Source: docs/mcp/README.md (this repository)
 
-The demo tenant `lite-demo` has two users, `analyst@lite-demo.local` (all CRM tools, every shop) and
+The demo tenant `lite-demo` has three users: `admin@lite-demo.local` (the most reach: all CRM tools, and
+surf_retail's `retail_admin` role, every layer and SQL), `analyst@lite-demo.local` (all CRM tools, every shop) and
 `manager@lite-demo.local` (store S012: no `top_customers`). Their password is `CHAT_UI_DEMO_PASSWORD` in `.env`,
 generated with every other key by the identity step that each target below runs.
 

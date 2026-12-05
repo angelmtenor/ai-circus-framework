@@ -61,6 +61,7 @@ make k3s-text-embeddings     # host-GPU sentence embeddings for a tabular text s
 make check-all               # libs/shared lint+tests, then `make check` in every service
 make sync-shared             # after editing libs/shared: reinstall it into every service venv
 make new-service NAME=foo    # scaffold a service from ai-circus-template
+make docs / docs-build       # documentation site (MkDocs Material, mkdocs.yml): serve locally / strict build as CI; Pages deploys from main
 
 # docker compose (equivalent path)
 make all | up | up-infra | pipeline | verify | logs | down | reset-all

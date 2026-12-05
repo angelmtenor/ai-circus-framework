@@ -1,0 +1,182 @@
+# Documentation site — MkDocs Material, published to GitHub Pages by .github/workflows/docs.yml.
+# Local: `make docs` (serve with live reload) and `make docs-build` (strict build into site/).
+site_name: AI Open Framework
+site_description: >-
+  Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo — tabular ML, deep learning,
+  agentic RAG and GraphRAG, assisted forms, voice and a governed data platform, behind a real login, on Kubernetes.
+site_author: Angel Martinez-Tenor
+site_url: https://angelmtenor.github.io/ai-circus-framework/
+repo_url: https://github.com/angelmtenor/ai-circus-framework
+repo_name: angelmtenor/ai-circus-framework
+edit_uri: edit/main/docs/
+copyright: AI Open Framework · MIT License
+
+docs_dir: docs
+site_dir: site
+# Pages are built as `page.html`, not `page/index.html`: the docs use raw HTML (image grids, the video) whose
+# relative paths MkDocs does not rewrite, so the built page must sit where its source does.
+use_directory_urls: false
+
+# Working notes and internal plans stay in the repository only; links to them point to GitHub (see the hook).
+exclude_docs: |
+  plans/
+
+hooks:
+  - scripts/docs_site_hooks.py
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo-mark.svg
+  favicon: assets/logo-mark.svg
+  font: false # system fonts, as the app uses; no request to a font CDN
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    scheme: default
+    primary: custom
+    accent: custom
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.view
+    - content.tabs.link
+
+extra_css:
+  - stylesheets/tron.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/angelmtenor/ai-circus-framework
+      name: Source on GitHub
+    - icon: material/school
+      link: https://angelmtenor.github.io/ai-open-training/
+      name: AI Open Training — the course
+
+plugins:
+  - search
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      # GitHub-style anchors, so the links written for GitHub (`#supply-chain-shipping-eta--the-dispatch-tower`) work here.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+nav:
+  - Home:
+      - index.md
+      - Windows setup (WSL2): windows-wsl.md
+  - Architecture:
+      - architecture/README.md
+      - Components and request flows: architecture/components.md
+      - How each feature works: architecture-details.md
+  - Scenarios:
+      - Investigations & finance:
+          - scenarios/aml_money_trail.md
+          - scenarios/aml_regulation_kg.md
+          - scenarios/enron_fraud_network.md
+          - scenarios/financial_crime_desk.md
+          - scenarios/insurance_portfolio.md
+      - Logistics:
+          - scenarios/logistics.md
+      - Public safety:
+          - scenarios/wildfire_smoke_watch.md
+      - Tutorials:
+          - scenarios/titanic.md
+          - scenarios/toxic_leadership.md
+      - Industry & energy:
+          - scenarios/pv_diffusion_tube_maintenance.md
+          - scenarios/power_quality_audit.md
+          - scenarios/water_reservoirs_drought_guide.md
+      - Retail & data platform:
+          - scenarios/surf_retail.md
+      - Public sector:
+          - scenarios/prestaciones_sociales.md
+  - Decisions (ADRs):
+      - adr/README.md
+      - adr/0001-data-platform-in-repo-same-cluster.md
+      - adr/0002-data-product-scenario-kind.md
+      - adr/0003-event-backbone-and-contracts.md
+      - adr/0004-bronze-and-lakehouse.md
+      - adr/0005-warehouse-engines.md
+      - adr/0006-transformation-and-orchestration.md
+      - adr/0007-serving-api-assistant-mcp.md
+      - adr/0008-tenancy-and-access-policy.md
+      - adr/0009-bi-superset.md
+      - adr/0010-governance-openmetadata.md
+      - adr/0011-governance-ready-by-standards.md
+      - adr/0012-hot-path.md
+      - adr/0013-simulator-as-scenario-plugin.md
+      - adr/0014-charting-and-bi-strategy.md
+      - adr/0015-observability-platform-contract.md
+      - adr/0016-time-series-forecasting.md
+      - adr/0017-vllm-alongside-ollama.md
+      - adr/0018-several-models-per-scenario.md
+      - adr/0019-mcp-doors-and-tool-policy.md
+      - adr/0020-mcp-gateway-without-enterprise.md
+      - adr/0021-chat-ui-with-real-keycloak-sign-in.md
+      - adr/0022-mcp-server-kit-and-per-api-tokens.md
+      - adr/0023-observability-of-the-mcp-path.md
+      - adr/0024-one-mcp-catalog.md
+      - adr/0025-level-3-regulated-mcp-servers.md
+      - adr/0026-librechat-second-chat-ui.md
+      - adr/0027-mcp-lite-profile.md
+      - adr/0028-masked-logs-and-one-trace-through-the-mcp-hop.md
+      - adr/0029-pseudonymous-users-at-the-apis.md
+      - adr/0030-reservoir-drought-watch-building-blocks.md
+      - adr/0031-mcp-doors-on-the-assistant.md
+      - adr/0032-the-apps-guide.md
+      - adr/0033-push-to-talk-voice.md
+  - Governance:
+      - governance/README.md
+      - governance/policy.md
+      - governance/events-and-audit.md
+      - governance/telemetry.md
+      - governance/inventory.md
+  - MCP:
+      - mcp/README.md
+  - Data Platform:
+      - data-platform/README.md
