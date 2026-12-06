@@ -6,8 +6,14 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/ai-open-framework-tron-pitch.mp4"><img src="docs/media/ai-open-framework-tron-pitch.webp" alt="AI Open Framework pitch video: a data platform with live tickets, a delivery globe, a money-laundering map, pneumonia and wildfire-smoke detection, an assisted tax form and a governed AI gateway — in a Tron look" width="900"></a>
-  <br><sub><b>▶ The 3-minute pitch</b> (click for the narrated video) — data layer → ML, deep learning & GenAI consumption → AI gateway, governance & traceability. Every frame is the real app.</sub>
+  <b>📖 Documentation website: <a href="https://angelmtenor.github.io/ai-circus-framework/">angelmtenor.github.io/ai-circus-framework</a></b>
+  &nbsp;·&nbsp;
+  🎓 Companion course: <a href="https://angelmtenor.github.io/ai-open-training/">AI Open Training</a>
+</p>
+
+<p align="center">
+  <a href="https://angelmtenor.github.io/ai-circus-framework/"><img src="docs/media/ai-open-framework-tron-pitch.webp" alt="AI Open Framework pitch video: a data platform with live tickets, a delivery globe, a money-laundering map, pneumonia and wildfire-smoke detection, an assisted tax form and a governed AI gateway — in a Tron look" width="900"></a>
+  <br><sub><b>▶ The 3-minute pitch</b> (click to watch the narrated video on the documentation website) — data layer → ML, deep learning & GenAI consumption → AI gateway, governance & traceability. Every frame is the real app.</sub>
 </p>
 
 <p align="center">
@@ -1390,6 +1396,11 @@ own `npm run build` (type-checks via `tsc -b` then builds via Vite).
 
 `.github/workflows/ci.yml` runs the same checks per service as a matrix job, builds `ui-react`,
 and validates `docker-compose.yml`, on every push/PR to `main`/`develop`.
+
+The [documentation website](https://angelmtenor.github.io/ai-circus-framework/) is MkDocs Material over `docs/`
+(`mkdocs.yml`; its dependencies are the `docs` group of the root `pyproject.toml`): `make docs` serves it locally
+with live reload, `make docs-build` runs the same strict build as CI (any broken link, anchor or image fails).
+`.github/workflows/docs.yml` builds it on every pull request and publishes it to GitHub Pages on every push to `main`.
 
 ## Reserved for later (documented, not built)
 

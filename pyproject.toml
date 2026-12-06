@@ -1,0 +1,21 @@
+# Repo-level tooling only: the documentation site (MkDocs Material, published to GitHub Pages).
+# Not a workspace: every service under services/* and every lib under libs/* stays its own uv project.
+[project]
+name = "ai-open-framework-docs"
+version = "0.0.0"
+description = "Documentation site of AI Open Framework (MkDocs Material)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = []
+
+[dependency-groups]
+docs = [
+    # MkDocs 2.x drops the plugin/theme API Material relies on: stay on 1.x.
+    "mkdocs>=1.6.1,<2",
+    "mkdocs-material>=9.6,<10",
+]
+
+[tool.uv]
+package = false
+default-groups = []

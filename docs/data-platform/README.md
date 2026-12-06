@@ -12,7 +12,7 @@ dbt project, metrics, access rules, dashboards — lives under `scenarios/<slug>
 `surf_retail` (Angel's Surf Co., a fictional chain of surf, SUP and kite shops invented by the author, a surf enthusiast) is the first data product: 24 shops, a web shop, an ERP and five years of history, with a storefront app, a control room (Surf HQ) and two models trained on its gold feature marts.
 
 Design source: the "Retail Omnichannel Data Platform" proposal (v0.1, October 2026). The
-decisions below adapt it to this repository; each one is an ADR under [`docs/adr/`](../adr/).
+decisions below adapt it to this repository; each one is an ADR under [`docs/adr/`](../adr/README.md).
 
 ## Architecture
 
