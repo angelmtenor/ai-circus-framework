@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" width="148" height="148" role="img" aria-label="AI Open Framework">
+  <!-- The mark of the White Tron logo (ui-react/src/assets/logo-tron-light.svg), alone, for the site header and favicon. -->
+  <defs>
+    <linearGradient id="bg-wt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eef5fc"/>
+    </linearGradient>
+    <linearGradient id="brand-wt" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0072e0"/>
+      <stop offset="1" stop-color="#33c7ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="142" height="142" rx="24" fill="url(#bg-wt)" stroke="#d7e3ee" stroke-width="3"/>
+  <g fill="none" stroke="url(#brand-wt)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 114 L74 40 L120 114"/>
+    <line x1="74" y1="40" x2="74" y2="24"/>
+    <line x1="44" y1="114" x2="104" y2="114"/>
+  </g>
+  <circle cx="74" cy="17" r="8" fill="#0072e0"/>
+</svg>

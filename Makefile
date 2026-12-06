@@ -20,7 +20,8 @@ RESET := $(shell tput sgr0 2>/dev/null)
 	k3s-data-platform-up k3s-data-platform-down k3s-data-build k3s-data-core-up k3s-data-core-down k3s-data-seed k3s-data-seed-lite k3s-data-ml k3s-data-call k3s-data-transform k3s-data-reset k3s-ui-image k3s-data-analytics-up k3s-data-analytics-down k3s-data-bi-up k3s-data-bi-sync k3s-data-bi-down k3s-data-governance-up k3s-data-catalog-sync k3s-data-governance-down k3s-governance-opa-up k3s-governance-opa-down k3s-governance-opa-test k3s-data-showcase k3s-data-showcase-off k3s-data-demo k3s-data-demo-off \
 	dl-gpu-check dl-data dl-artifacts-export dl-artifacts-import dl-train dl-train-nlp dl-train-cv dl-train-anomaly text-embeddings k3s-text-embeddings \
 	k3s-dl-build k3s-dl-up k3s-dl-down k3s-dl-train k3s-dl-train-nlp k3s-dl-train-cv k3s-dl-train-anomaly k3s-all-dl k3s-gpu-smoke \
-	k3s-obs-up k3s-obs-down k3s-obs-restart
+	k3s-obs-up k3s-obs-down k3s-obs-restart \
+	architecture architecture-check docs docs-build
 
 help: ## Show this help message
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -615,6 +616,16 @@ architecture: ## Regenerate docs/architecture/ (map + component reference) and t
 
 architecture-check: ## Fail if a file generated from the architecture catalog drifted (libs/shared's tests run the same check)
 	@libs/shared/.venv/bin/python scripts/generate_architecture.py --check
+
+# ── Documentation site (MkDocs Material; published to GitHub Pages by .github/workflows/docs.yml) ──
+DOCS_ADDR ?= 127.0.0.1:8000
+MKDOCS = uv run --group docs --locked mkdocs
+
+docs: ## Serve the documentation site with live reload at http://$(DOCS_ADDR) (mkdocs.yml, docs/)
+	@$(MKDOCS) serve --strict --dev-addr $(DOCS_ADDR)
+
+docs-build: ## Build the documentation site into site/ with --strict (any broken link or image fails), as CI does
+	@$(MKDOCS) build --strict --clean
 
 # Level 3 (ADR 0025): one certificate authority per level-3 kit server and its API, files in infra/mcp-tls/ (gitignored).
 MCP_TLS = uv run --project libs/mcp-kit --quiet python scripts/mcp_tls_certs.py
