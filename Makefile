@@ -16,7 +16,7 @@ RESET := $(shell tput sgr0 2>/dev/null)
 	sync-shared check-all clean ollama-up k3s-vllm-up k3s-vllm-down k3s-chat-ui-up k3s-chat-ui-down k3s-librechat-up k3s-librechat-down k3s-mcp-lite k3s-mcp-lite-verify k3s-mcp-lite-down k3s-mcp-pseudonym k3s-mcp-examples-up k3s-mcp-examples-down mcp-catalog mcp-catalog-check mcp-catalog-portal k3s-mcp-catalog-apply mcp-tls k3s-mcp-tls all reset-all wait-infra wait-services verify \
 	data-platform-up data-platform-down \
 	k3s-cluster k3s-build k3s-import k3s-secrets k3s-up k3s-wait k3s-pipeline k3s-vectorize k3s-verify k3s-idle-check k3s-embed-onnx k3s-down \
-	k3s-gpu-telemetry k3s-all k3s-all-lite k3s-pause k3s-resume k3s-lite k3s-full k3s-resume-lite k3s-demo k3s-demo-off k3s-clickhouse-drop-system-logs k3s-portforward k3s-portforward-stop k3s-portforward-uninstall k3s-mcp-portforward k3s-mcp-portforward-uninstall \
+	k3s-gpu-telemetry k3s-all k3s-all-lite k3s-pause k3s-resume k3s-lite k3s-full k3s-resume-lite k3s-demo k3s-demo-off k3s-demo-platform k3s-drop-cache k3s-clickhouse-drop-system-logs k3s-portforward k3s-portforward-stop k3s-portforward-uninstall k3s-mcp-portforward k3s-mcp-portforward-uninstall \
 	k3s-data-platform-up k3s-data-platform-down k3s-data-build k3s-data-core-up k3s-data-core-down k3s-data-seed k3s-data-seed-lite k3s-data-ml k3s-data-call k3s-data-transform k3s-data-reset k3s-ui-image k3s-data-analytics-up k3s-data-analytics-down k3s-data-bi-up k3s-data-bi-sync k3s-data-bi-down k3s-data-governance-up k3s-data-catalog-sync k3s-data-governance-down k3s-governance-opa-up k3s-governance-opa-down k3s-governance-opa-test k3s-data-showcase k3s-data-showcase-off k3s-data-demo k3s-data-demo-off \
 	dl-gpu-check dl-data dl-artifacts-export dl-artifacts-import dl-train dl-train-nlp dl-train-cv dl-train-anomaly text-embeddings k3s-text-embeddings \
 	k3s-dl-build k3s-dl-up k3s-dl-down k3s-dl-train k3s-dl-train-nlp k3s-dl-train-cv k3s-dl-train-anomaly k3s-all-dl k3s-gpu-smoke \
@@ -257,6 +257,19 @@ K3S_DEMO_SKIP     ?= mlflow agui-voice langfuse-web langfuse-worker data-platfor
 K3S_DEMO_SKIP_STS ?= clickhouse
 # ...but `k3s-demo-off` leaves these off (voice is heavy and rarely used; `make k3s-full K3S_LITE_SKIP=agui-voice` brings it back).
 K3S_DEMO_KEEP_OFF ?= agui-voice
+# `k3s-demo-platform` is the demo that shows the platform: every scenario kind but deep learning (dl-inference is
+# not in k8s/base), voice mode and the admin Platform dashboard on, MLflow off. Langfuse (web + worker + ClickHouse)
+# is off unless LANGFUSE=1; Platform → Health can also start it live during the demo. Measured 2026-12-06: ~4.7 GiB
+# of pod RSS (+ ~0.2 GiB kube-system and the k3s server); Langfuse adds ~1.6 GiB and is Ready ~1 min after Start.
+K3S_DEMO_PLATFORM_ON  ?= agui-voice data-platform-manager
+K3S_DEMO_PLATFORM_OFF ?= mlflow
+K3S_DEMO_LANGFUSE     ?= langfuse-web langfuse-worker
+# Optional add-ons an earlier session may have left running (Data Platform core, the MCP example): ~840 Mi measured,
+# no scenario but the data products needs them. Scaled to 0 only where they exist (Postgres caps the WAL the CDC
+# slot can pin at 1 GB, k8s/base/postgres.yaml); k3s-data-core-up / k3s-mcp-examples-up bring them back.
+K3S_DEMO_PLATFORM_EXTRAS     ?= data-ingest data-api crm-api crm-mcp
+K3S_DEMO_PLATFORM_EXTRAS_STS ?= kafka
+LANGFUSE ?= 0
 
 K3S_SUBNET   ?=  # optional, e.g. 172.28.0.0/16 — pins static node IPs so a Docker/host restart can't swap them (k3d marks --subnet experimental; see k8s/README.md)
 K3S_VERSION  ?= v1.35.5-k3s1
@@ -411,14 +424,37 @@ k3s-demo: ## Demo mode — scale every pod no scenario needs (K3S_DEMO_SKIP + K3
 	@for sts in $(K3S_DEMO_SKIP_STS); do \
 		kubectl -n ai-circus scale statefulset/$$sts --replicas=0 || exit 1; \
 	done
+	@$(MAKE) --no-print-directory k3s-drop-cache
+	@echo "✓ demo mode — off: $(K3S_DEMO_SKIP) $(K3S_DEMO_SKIP_STS) (no LLM traces, no admin Platform view; 'make k3s-demo-off' restores)"
+	@echo "   verify with: make k3s-verify VERIFY_SKIP=\"langfuse mlflow\""
+
+k3s-drop-cache: ## Hand the Linux page cache back to Windows/the host (WSL keeps it otherwise), then show free memory — needs passwordless sudo, else prints the command to run
 	@sync; if sudo -n true 2>/dev/null; then \
 		echo 3 | sudo -n tee /proc/sys/vm/drop_caches >/dev/null && echo "✓ page cache dropped"; \
 	else \
 		echo "ℹ skipped dropping the page cache (needs sudo) — run: sync && echo 3 | sudo tee /proc/sys/vm/drop_caches"; \
 	fi
 	@free -m | head -2
-	@echo "✓ demo mode — off: $(K3S_DEMO_SKIP) $(K3S_DEMO_SKIP_STS) (no LLM traces, no admin Platform view; 'make k3s-demo-off' restores)"
-	@echo "   verify with: make k3s-verify VERIFY_SKIP=\"langfuse mlflow\""
+
+k3s-demo-platform: k3s-resume ## Demo with the platform on — resume (or keep) the cluster with every scenario kind but deep learning, voice mode and the admin Platform dashboard on, MLflow and leftover add-ons (Data Platform core, MCP example) off; Langfuse off unless LANGFUSE=1 (Platform → Health starts it live); then drop the page cache
+	@if [ "$(LANGFUSE)" = 1 ]; then \
+		on="$(K3S_DEMO_PLATFORM_ON) $(K3S_DEMO_LANGFUSE)"; off="$(K3S_DEMO_PLATFORM_OFF)"; ch=1; \
+	else \
+		on="$(K3S_DEMO_PLATFORM_ON)"; off="$(K3S_DEMO_PLATFORM_OFF) $(K3S_DEMO_LANGFUSE)"; ch=0; \
+	fi; \
+	kubectl -n ai-circus scale statefulset/clickhouse --replicas=$$ch || exit 1; \
+	for d in $$on; do kubectl -n ai-circus scale deployment/$$d --replicas=1 || exit 1; done; \
+	for d in $$off; do kubectl -n ai-circus scale deployment/$$d --replicas=0 || exit 1; done
+	@for kind_name in $(addprefix deployment/,$(K3S_DEMO_PLATFORM_EXTRAS)) $(addprefix statefulset/,$(K3S_DEMO_PLATFORM_EXTRAS_STS)); do \
+		if kubectl -n ai-circus get "$$kind_name" >/dev/null 2>&1; then \
+			kubectl -n ai-circus scale "$$kind_name" --replicas=0 || exit 1; \
+		fi; \
+	done
+	@$(MAKE) --no-print-directory k3s-wait
+	@$(MAKE) --no-print-directory k3s-drop-cache
+	@if [ "$(LANGFUSE)" = 1 ]; then skip="mlflow"; lf="on"; else skip="langfuse mlflow"; lf="off (Platform → Health → Start, or LANGFUSE=1)"; fi; \
+	echo "✓ platform demo — http://aiopen.localhost · voice on · Platform on · MLflow off · Langfuse $$lf"; \
+	echo "   verify with: make k3s-verify VERIFY_SKIP=\"$$skip\""
 
 k3s-demo-off: ## Undo `k3s-demo` — scale K3S_DEMO_SKIP (minus K3S_DEMO_KEEP_OFF: voice) + K3S_DEMO_SKIP_STS back to 1 replica and wait for the platform to be Ready
 	@for sts in $(K3S_DEMO_SKIP_STS); do \
