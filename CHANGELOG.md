@@ -4,6 +4,17 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v0.73.0 — 2026-12-06
+
+### Added
+- **`make k3s-demo-platform`:** a demo that shows the platform itself, ready in about 1.5 min from a paused cluster.
+  Every scenario kind but deep learning and data products, voice mode and the admin **Platform** dashboard on;
+  MLflow off, and any add-on an earlier session left running (Data Platform core, the MCP example) scaled to 0.
+  Langfuse stays off unless `LANGFUSE=1`, and **Platform → Health → Start** brings it up live in about a minute.
+  Measured: ~4.7 GiB of pod RSS, and Langfuse adds ~1.6 GiB.
+- **`make k3s-drop-cache`:** hands WSL's page cache back to Windows and shows the free memory (needs passwordless
+  sudo, else it prints the command). `k3s-demo` now uses it too.
+
 ## v0.72.0 — 2026-12-06
 
 ### Added
