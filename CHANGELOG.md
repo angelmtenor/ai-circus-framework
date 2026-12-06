@@ -4,6 +4,22 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v0.72.0 — 2026-12-06
+
+### Added
+- **A documentation website** at [angelmtenor.github.io/ai-circus-framework](https://angelmtenor.github.io/ai-circus-framework/):
+  MkDocs Material over `docs/`, in the app's White Tron palette, with the pitch video playing on its front page and
+  the architecture, scenarios, ADRs, governance, MCP and Data Platform as sections. Working plans (`docs/plans/`)
+  stay in the repository; links to files outside the site open them on GitHub.
+- **`.github/workflows/docs.yml`:** a strict build on every pull request (any broken link, anchor or image fails),
+  and a deploy to GitHub Pages with the official Pages actions on every push to `main`.
+- **`make docs`** (serve locally with live reload) and **`make docs-build`** (the strict build CI runs); the site's
+  dependencies are the `docs` group of a tooling-only root `pyproject.toml`.
+
+### Changed
+- **README:** links to the website and to the companion course, AI Open Training, at the top; the pitch teaser now
+  opens the website, where the video plays inline.
+
 ## v0.71.0 — 2026-12-02
 
 ### Added
