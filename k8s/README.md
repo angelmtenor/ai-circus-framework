@@ -175,6 +175,19 @@ is cluster state, so it survives a plain `k3s-pause`/`k3s-resume`; `make k3s-up`
 `kubectl apply -k`) or `make k3s-full` restores every replica. `make k3s-wait` works unchanged in
 either mode — `kubectl rollout status` reports a 0-replica Deployment as rolled out immediately.
 
+**Platform demo — `make k3s-demo-platform`.** For a demo that shows the platform itself (unlike
+`k3s-demo`, which turns the admin Platform dashboard and Langfuse off): it resumes the cluster (or
+keeps a running one), turns voice mode and the Platform dashboard on and MLflow off, scales to 0
+any add-on an earlier session left running (Data Platform core: Kafka, data-ingest, data-api; the
+MCP example: crm-api, crm-mcp), and leaves Langfuse (web + worker + ClickHouse) off unless
+`LANGFUSE=1`. During the demo, **Platform → Health → Start** on Langfuse brings it up live in
+about a minute. Every scenario kind works except deep learning (`dl-inference` is not in
+`k8s/base`) and data products (they need `k3s-data-core-up`). Measured on 2026-12-06: ~4.7 GiB of
+pod RSS (llm-gateway ~1 GiB, Keycloak ~0.6, voice ~0.5, prediction ~0.4, the rest smaller), plus
+~0.2 GiB of kube-system and the k3s server itself; Langfuse adds ~1.6 GiB. It ends with `make
+k3s-drop-cache`, which hands the Linux page cache back to Windows (with passwordless sudo; otherwise
+it prints the command to run). Verify with `make k3s-verify VERIFY_SKIP="langfuse mlflow"`.
+
 Resuming brings pods back with the *exact* images they already had — if you also rebuild
 (`make k3s-build k3s-import`) after resuming, those pods keep running their old container content
 regardless, since `kubectl apply` only restarts a pod when the Deployment spec text itself
