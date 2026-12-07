@@ -4,7 +4,7 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
-## Unreleased
+## v1.0.5 — 2026-12-07
 
 ### Fixed
 - **CI's `integration-smoke` job reaches Langfuse again.** It had failed on every run since 2026-12-03 with
