@@ -23,10 +23,12 @@ scenario is product content, not code: one `scenario.yaml` picks the data, the m
 **custom dashboard tab** that tells the scenario's story. One service instance per kind serves every scenario of that
 kind, every request is checked against the caller's tenant, and every prediction comes with its *why*.
 
-!!! note "Work in progress"
-    A personal, evolving open-source project: architecture, scenarios and UI are all still moving. Treat anything here as
-    a snapshot rather than a finished product. The source, the full README and the release history are on
-    [GitHub](https://github.com/angelmtenor/ai-circus-framework).
+!!! success "v1.0.0 — the first stable release (7 December 2026)"
+    From here on, [Semantic Versioning](https://semver.org/) covers the contracts you build on: the `scenario.yaml`
+    schema, the MCP catalog, the governance JSON Schemas, the services' public HTTP routes and the documented `make`
+    targets. New scenarios and showpiece tabs keep landing in minor releases. What is covered and how releases are cut:
+    [Versioning & stability](https://github.com/angelmtenor/ai-circus-framework#versioning--stability); every release:
+    the [changelog](https://github.com/angelmtenor/ai-circus-framework/blob/main/CHANGELOG.md).
 
 !!! tip "Learning path"
     New to the stack behind it? [**AI Open Training**](https://angelmtenor.github.io/ai-open-training/) is the companion

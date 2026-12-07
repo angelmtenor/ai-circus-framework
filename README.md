@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="CHANGELOG.md"><img alt="Release" src="https://img.shields.io/badge/release-v1.0.0%20stable-22C55E"></a>
   <img alt="k3s" src="https://img.shields.io/badge/runs%20on-k3s%20%2F%20k3d-FFC61C?logo=k3s&logoColor=black">
   <img alt="Python" src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black">
@@ -34,11 +35,13 @@
   <br><sub><i>Follow the Money — ten days of payments at 13 banks, replayed hour by hour; every holder scored and explained.</i></sub>
 </p>
 
-> Formerly known as **ai-circus-framework**. **🚧 Work in progress** — a personal, evolving
-> open-source project: architecture, scenarios and UI are all still moving. New scenarios — and,
-> when one needs it, the generic module behind it — land continuously; the [Showcase](#showcase)
-> and the [Scenario catalog](#scenario-catalog) always list what exists. Treat anything here as a
-> snapshot rather than a finished product.
+> Formerly known as **ai-circus-framework**. **✅ v1.0.0 — the first stable release (7 December 2026).**
+> From here on, [Semantic Versioning](https://semver.org/) covers the contracts you build on — the
+> `scenario.yaml` schema, the MCP catalog, the governance JSON Schemas, the services' public HTTP
+> routes and the documented `make` targets (see [Versioning & stability](#versioning--stability)).
+> It is still a personal open-source project that keeps growing: new scenarios — and, when one needs
+> it, the generic module behind it — keep landing in minor releases; the [Showcase](#showcase) and the
+> [Scenario catalog](#scenario-catalog) always list what exists.
 
 A scalable, multi-tenant microservices platform for building and demoing data-science and GenAI
 **scenarios**. A scenario is product content, not code: one YAML file picks the data, the model,
@@ -257,6 +260,7 @@ benefits decisions. Each scenario's chapter and <code>scenario.yaml</code> state
 - [LLM providers](#llm-providers)
 - [Adding a new scenario or service](#adding-a-new-scenario-or-service)
 - [Testing & CI](#testing--ci)
+- [Versioning & stability](#versioning--stability)
 - [Reserved for later](#reserved-for-later-documented-not-built)
 - [Why this exists](#why-this-exists)
 - [Contributing](#contributing)
@@ -1402,16 +1406,32 @@ The [documentation website](https://angelmtenor.github.io/ai-circus-framework/) 
 with live reload, `make docs-build` runs the same strict build as CI (any broken link, anchor or image fails).
 `.github/workflows/docs.yml` builds it on every pull request and publishes it to GitHub Pages on every push to `main`.
 
+## Versioning & stability
+
+**v1.0.0 (7 December 2026) is the first stable release.** Releases follow [Semantic Versioning](https://semver.org/)
+and git-flow: every release is a tag on `main`, and [CHANGELOG.md](CHANGELOG.md) records what each one changed. From
+1.0.0 on, a breaking change to any of these public contracts means a new **major** version:
+
+| Contract | Where it is defined |
+|---|---|
+| The scenario file: kinds, blocks and fields of `scenario.yaml` | `libs/shared/src/ai_circus_shared/scenario_schema.py` |
+| The MCP catalog format | `mcp/catalog.yaml` ([ADR 0024](docs/adr/0024-one-mcp-catalog.md)) |
+| The governance contracts: events, audit records, policy, inventory | `docs/governance/schemas/*.json` ([governance](docs/governance/README.md)) |
+| The services' public HTTP routes: predictions, AG-UI chats, MCP doors, the Data Platform's governed API | each service's OpenAPI document (`/docs`) |
+| The documented `make` targets and `.env` settings | [Getting started](#getting-started), [`.env.example`](.env.example) |
+
+New scenarios, showpiece tabs, optional profiles and backward-compatible fields land in **minor** releases, and fixes
+in **patch** releases. The UI's layout, the demo datasets and anything internal to a service (its modules, its
+`settings.yaml` defaults) may change in any release. A release is cut only with CI green: every service's
+`make check` (lint, types, secrets, dependency audit, tests), the UI build, the container scan and the strict docs build.
+
 ## Reserved for later (documented, not built)
 
 A Helm chart (plain YAML + Kustomize exists instead — see
 [Getting started > Kubernetes](#getting-started) and [`k8s/README.md`](k8s/README.md) — for local
 dev-parity; Helm would only matter for a real multi-environment/production rollout), a
-task queue for on-demand tenant-triggered jobs, cross-service distributed
-tracing/OpenTelemetry beyond the LLM calls Langfuse already traces (see
-[Observability](#observability-admin-only)), Keycloak SSO into Langfuse (today it has its own
-seeded admin sign-in), prediction-time data/model drift monitoring (Evidently-style — `prediction`
-doesn't log inference rows yet, so there is nothing to compare against training), evaluation
+task queue for on-demand tenant-triggered jobs, Keycloak SSO into Langfuse (today it has its own
+seeded admin sign-in), evaluation
 tooling (Opik/Giskard), a UI for the per-tenant AI Gateway budgets (the enforcement and the admin
 API are built — see [Data Platform](#data-platform-optional-profile) — only the Platform page
 panel is missing) and actual billing/invoicing on top of them, a background CDC loop (today's `POST /cdc/poll` is a real,
@@ -1427,7 +1447,9 @@ and platform-registry's own Postgres tables, voice/multimodal agents (Pipecat), 
 Gateway budgets, previously listed here, are built — see `ChatPanel.tsx`/`chatGenerativeUi.tsx`,
 the admin [Platform](#platform--health-dashboard-capabilities--monitors-admin) page,
 `ai_circus_shared.cache`, [Data Platform](#data-platform-optional-profile), [Voice mode](#voice-mode)
-and `llm_gateway.budget_hook` respectively.)
+and `llm_gateway.budget_hook` respectively. So are cross-service tracing with OpenTelemetry —
+`ai_circus_shared.telemetry`, [ADR 0015](docs/adr/0015-observability-platform-contract.md) — and prediction-time drift
+monitoring: PSI per feature against a reference profile built at training, `prediction.core.drift_monitor`.)
 
 ---
 
