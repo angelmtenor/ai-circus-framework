@@ -4,6 +4,16 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.1 — 2026-12-07
+
+### Fixed
+- **The README contradicted itself on drift monitoring:** its Observability section still called prediction-time
+  drift monitoring a next step, while "Reserved for later" listed it as built. The section now says what exists: PSI
+  per feature and of the score against the training reference, on `/metrics` and in each tenant's drift card
+  (`GET /model/{scenario_slug}/drift`).
+- **The release badge and the site's footer would go stale on every release:** the README's badge now reads the
+  latest tag from GitHub, and the footer no longer carries a version.
+
 ## v1.0.0 — 2026-12-07
 
 **The first stable release.** After 73 minor releases, the framework's contracts are settled. From here on,
