@@ -4,6 +4,18 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.5 — 2026-12-07
+
+### Fixed
+- **CI's `integration-smoke` job reaches Langfuse again.** It had failed on every run since 2026-12-03 with
+  `langfuse.localhost never answered`, hidden by the job's `continue-on-error`. Next.js binds to `$HOSTNAME`, which
+  Docker sets to the container id, so `langfuse-web` listened only on the container's IP: its `127.0.0.1` healthcheck
+  never passed and Traefik, which skips unhealthy containers, never routed to it. `docker-compose.yml` now sets
+  `HOSTNAME: 0.0.0.0`. k3s was not affected (its probes use the pod IP).
+- When the smoke job fails, it now also prints each container's health status and a verbose request to
+  `langfuse.localhost`, so the next failure shows its cause in the first run. `continue-on-error` stays until the job
+  has been green for a few runs.
+
 ## v1.0.4 — 2026-12-07
 
 ### Changed
