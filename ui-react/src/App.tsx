@@ -87,7 +87,7 @@ function LoginScreen({
       <div className="login-shell-content">
         <div className="login-card">
           <div className="login-brand">
-            <img src={logo} alt="AI Open Framework" className="login-brand-icon" />
+            <img src={logo} alt="AI Open Platform" className="login-brand-icon" />
           </div>
 
           {config.devMode && (
@@ -262,7 +262,7 @@ export default function App() {
               setShowArchitecture(false);
             }}
           >
-            <img src={theme.logo} alt="AI Open Framework" className="topbar-brand-icon" />
+            <img src={theme.logo} alt="AI Open Platform" className="topbar-brand-icon" />
           </button>
           {selected && !showSettings && !showPlatform && !showArchitecture && (
             <div className="topbar-scenario">

@@ -277,7 +277,7 @@ mcp_servers:
     transport: http
     auth_type: true_passthrough
     extra_headers: [traceparent, tracestate]
-    description: "Search and read the AI Circus reference notes (read-only)"
+    description: "Search and read the AI Open Training course modules (read-only)"
   surf_retail:
     url: http://data-api:8000/mcp/surf_retail
     transport: http
@@ -289,7 +289,7 @@ mcp_servers:
     transport: http
     auth_type: true_passthrough
     extra_headers: [traceparent, tracestate]
-    description: "Search and read this framework's architecture guides, ADRs and component map (read-only)"
+    description: "Search and read this platform's architecture guides, ADRs and component map (read-only)"
   water_reservoirs_drought:
     url: http://assistant:8000/mcp/water_reservoirs_drought
     transport: http

@@ -62,8 +62,8 @@ mcpServers:
   ai_circus_reference:
     type: streamable-http
     url: http://llm-gateway:4000/mcp/ai_circus_reference
-    title: "AI Circus reference notes"
-    description: "Search and read the AI Circus reference notes (read-only)"
+    title: "AI Open Training course"
+    description: "Search and read the AI Open Training course modules (read-only)"
     headers:
       Authorization: "Bearer {{LIBRECHAT_OPENID_ACCESS_TOKEN}}"
     requiresOAuth: false
@@ -78,8 +78,8 @@ mcpServers:
   framework_architecture:
     type: streamable-http
     url: http://llm-gateway:4000/mcp/framework_architecture
-    title: "AI Circus Framework architecture"
-    description: "Search and read this framework's architecture guides, ADRs and component map (read-only)"
+    title: "AI Open Platform architecture"
+    description: "Search and read this platform's architecture guides, ADRs and component map (read-only)"
     headers:
       Authorization: "Bearer {{LIBRECHAT_OPENID_ACCESS_TOKEN}}"
     requiresOAuth: false

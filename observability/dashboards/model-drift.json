@@ -1,6 +1,6 @@
 {
   "uid": "ai-circus-model-drift",
-  "title": "AI Circus · Model drift",
+  "title": "AI Open Platform · Model drift",
   "description": "Population Stability Index of live scoring traffic against each model's training data (< 0.1 stable, 0.1–0.25 moderate, > 0.25 significant). Needs ≥ 100 scored rows per window.",
   "tags": [
     "ai-circus"

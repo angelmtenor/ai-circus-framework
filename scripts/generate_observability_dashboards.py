@@ -120,7 +120,7 @@ def query_var(name: str, label: str, query: str) -> dict:
 MODEL = '{gen_ai_request_model=~"$model"}'
 GATEWAY = dashboard(
     "ai-circus-llm-gateway",
-    "AI Circus · LLM gateway — tokens, cost, latency",
+    "AI Open Platform · LLM gateway — tokens, cost, latency",
     "Every model call through llm-gateway (LiteLLM's OpenTelemetry GenAI metrics). Per-tenant cost lives in Langfuse.",
     [
         panel(1, "Calls / min", "stat", (0, 0, 6, 4), [target(f"sum(rate(gen_ai_client_operation_duration_count{MODEL}[5m])) * 60")], decimals=1),
@@ -186,7 +186,7 @@ GPU_SEL = 'gpu=~"$gpu"'
 NO_UTILIZATION = "Not reported by this GPU's driver (e.g. WSL2)"
 GPU = dashboard(
     "ai-circus-gpu",
-    "AI Circus · GPU",
+    "AI Open Platform · GPU",
     "DCGM exporter metrics where it runs; otherwise the same names from data-platform-manager's NVML fallback (source=nvml).",
     [
         panel(
@@ -249,7 +249,7 @@ SCENARIO = 'scenario=~"$scenario"'
 PSI_STEPS = [("green", None), ("orange", 0.1), ("red", 0.25)]
 DRIFT = dashboard(
     "ai-circus-model-drift",
-    "AI Circus · Model drift",
+    "AI Open Platform · Model drift",
     "Population Stability Index of live scoring traffic against each model's training data "
     "(< 0.1 stable, 0.1–0.25 moderate, > 0.25 significant). Needs ≥ 100 scored rows per window.",
     [
@@ -317,7 +317,7 @@ LOG_QUERY = '{service_name=~"$server"} | logger="mcp_kit.audit"'
 LOGS = {"type": "loki", "uid": "${logs}"}
 MCP_BOARD = dashboard(
     "ai-circus-mcp",
-    "AI Circus · MCP servers — calls, refusals, per-API tokens",
+    "AI Open Platform · MCP servers — calls, refusals, per-API tokens",
     "MCP servers built with mcp-kit (docs/adr/0022, 0023, 0025): tool calls, policy refusals, per-API token "
     "exchanges, the API behind each server, live token checks (level 3) and the audit lines.",
     [
