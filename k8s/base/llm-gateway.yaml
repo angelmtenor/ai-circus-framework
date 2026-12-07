@@ -53,10 +53,12 @@ spec:
             # `kubectl -n ai-circus create configmap gateway-policy --from-file=policy.yaml=…`
             # (docs/governance/policy.md). Absent ConfigMap = empty dir; edits reload without a restart.
             - {name: gateway-policy, mountPath: /policy, readOnly: true}
-          # Idle ~870Mi: LiteLLM proxy + the local-embed torch model (loaded at start-up).
+          # LiteLLM proxy + the local-embed torch model (loaded at start-up). Measured 2026-12-07:
+          # ~0.8-1.0Gi anonymous memory idle, ~1.2Gi while etl-vectorize embeds large documents
+          # (8 chunks per request). 1536Mi left too little room: whole-document requests OOM-killed it.
           resources:
             requests: {cpu: 50m, memory: 768Mi}
-            limits: {memory: 1536Mi}
+            limits: {memory: 2Gi}
           # startupProbe gates the other two until the proxy first answers — which is only
           # after the local-embed model is loaded and warmed (see the header comment).
           # Polled every 2s, with a 600s budget for a brand-new cluster's one-off model
