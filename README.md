@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Release" src="https://img.shields.io/badge/release-v1.0.0%20stable-22C55E"></a>
+  <a href="CHANGELOG.md"><img alt="Latest release" src="https://img.shields.io/github/v/tag/angelmtenor/ai-circus-framework?sort=semver&label=release&color=22C55E"></a>
   <img alt="k3s" src="https://img.shields.io/badge/runs%20on-k3s%20%2F%20k3d-FFC61C?logo=k3s&logoColor=black">
   <img alt="Python" src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black">
@@ -1294,9 +1294,12 @@ v4's ClickHouse is the one genuinely new store; it runs with a low-memory `confi
 get the two new databases created on first start by an idempotent init container, so a cluster
 created before this needs no `make reset-all`.
 
-**Keycloak SSO for Langfuse** and **prediction-time drift monitoring** (Langfuse and MLflow both
-see training/inference *events*, not live feature distributions) are the natural next steps —
-see [Reserved for later](#reserved-for-later-documented-not-built).
+**Prediction-time drift** has its own monitor, since Langfuse and MLflow see training and
+inference *events*, not live feature distributions. `prediction` folds every scored request into a
+bounded window per tenant and model version, compares it with the reference profile training
+built, and exports the PSI per feature and of the score on `/metrics`. Each tenant also gets its
+own drift card (`GET /model/{scenario_slug}/drift`; `core/drift_monitor.py`). **Keycloak SSO
+for Langfuse** is the natural next step — see [Reserved for later](#reserved-for-later-documented-not-built).
 
 ### MCP Lite Stack (optional)
 
