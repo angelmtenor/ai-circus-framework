@@ -498,6 +498,10 @@ services:
     environment:
       <<: *langfuse-env
       NODE_OPTIONS: --max-old-space-size=768
+      # Next.js binds to $HOSTNAME, which Docker sets to the container id: without this the
+      # server listens only on the container's IP, the 127.0.0.1 healthcheck below never
+      # passes, and Traefik (which skips unhealthy containers) never routes langfuse.localhost.
+      HOSTNAME: 0.0.0.0
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET}
       # First-boot seed: the org/project llm-gateway's keys belong to + the admin login.
       LANGFUSE_INIT_ORG_ID: ai-circus

@@ -220,6 +220,14 @@ jobs:
       - name: Dump container logs on failure
         if: failure()
         run: docker compose logs --tail=200
+      - name: Dump container health and routing on failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          for c in $(docker compose ps --all --quiet); do
+            docker inspect --format '{{.Name}} {{if .State.Health}}{{.State.Health.Status}} {{range .State.Health.Log}}{{.ExitCode}}:{{.Output}} {{end}}{{else}}no-healthcheck{{end}}' "$c" | cut -c1-600
+          done
+          curl -sv --max-time 10 http://langfuse.localhost/api/public/health || true
       - name: Tear down
         if: always()
         run: make down
