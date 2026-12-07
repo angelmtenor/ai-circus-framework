@@ -5,18 +5,26 @@ hide:
 ---
 
 <figure class="tron-pitch">
-  <video controls preload="metadata" playsinline poster="media/ai-open-framework-tron-pitch.webp" aria-label="AI Open Framework pitch video">
+  <video controls preload="metadata" playsinline poster="media/ai-open-framework-tron-pitch.webp" aria-label="AI Open Platform pitch video">
     <source src="media/ai-open-framework-tron-pitch.mp4" type="video/mp4">
     Your browser cannot play this video: <a href="media/ai-open-framework-tron-pitch.mp4">download the MP4</a>.
   </video>
   <figcaption><b>▶ The 3-minute pitch</b> — data layer → ML, deep learning &amp; GenAI consumption → AI gateway, governance &amp; traceability. Every frame is the real app.</figcaption>
 </figure>
 
-# AI Open Framework
+# AI Open Platform
 
-<p class="tron-lede"><b>Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo.</b><br>
-Tabular ML · deep learning · agentic RAG &amp; GraphRAG · assisted forms · voice · a governed data platform — behind a
-real login, on Kubernetes.</p>
+<p class="tron-lede"><b>An open reference architecture for governed AI — a running platform you can start on a laptop.</b><br>
+Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo: tabular ML · deep learning ·
+agentic RAG &amp; GraphRAG · assisted forms · voice · a governed data platform — behind a real login, on Kubernetes.</p>
+
+> **About the name.** Part of the AI Open family: Platform, Training, Toolkit and Starter.
+> The family was first called AI Circus, a nod to Monty Python's Flying Circus, so the
+> repository paths and the `ai-circus` package keep that name.
+
+The AI Open family: [AI Open Training](https://angelmtenor.github.io/ai-open-training/) (the course) ·
+[AI Open Toolkit](https://angelmtenor.github.io/ai-circus/) (a compact reference backend and the tool landscape) ·
+[AI Open Starter](https://angelmtenor.github.io/ai-circus-template/) (the project template every service comes from).
 
 A scalable, multi-tenant microservices platform for building and demoing data-science and GenAI **scenarios**. A
 scenario is product content, not code: one `scenario.yaml` picks the data, the model, the chat and — optionally — a

@@ -1,6 +1,6 @@
 {
   "uid": "ai-circus-llm-gateway",
-  "title": "AI Circus · LLM gateway — tokens, cost, latency",
+  "title": "AI Open Platform · LLM gateway — tokens, cost, latency",
   "description": "Every model call through llm-gateway (LiteLLM's OpenTelemetry GenAI metrics). Per-tenant cost lives in Langfuse.",
   "tags": [
     "ai-circus"

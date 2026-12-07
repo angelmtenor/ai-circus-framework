@@ -1,8 +1,8 @@
-# What each scenario is built from - AI Open Framework Reference Guide (ai_circus_reference, conversational_rag)
+# What each scenario is built from - AI Open Training Guide (ai_circus_reference, conversational_rag)
 
 Source: generated from every scenario.yaml (this repository)
 
-Agent-based RAG chatbot answering questions grounded in the ai-circus project's own reference notes: dev environment/tooling, software engineering practices, ML/DS workflow, and generative AI / agent / RAG best practices.
+Agent-based RAG chatbot answering questions grounded in the 18 modules of AI Open Training, the AI Open family's course: development environment and tooling, data and machine learning, LLMs, RAG, agents and MCP, evals, architecture, microservices, observability, security and Kubernetes.
 
 Components it uses:
 - Kubernetes (k3s) (infra): Runs every pod this scenario needs.

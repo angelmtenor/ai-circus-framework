@@ -1,15 +1,15 @@
 # Documentation site — MkDocs Material, published to GitHub Pages by .github/workflows/docs.yml.
 # Local: `make docs` (serve with live reload) and `make docs-build` (strict build into site/).
-site_name: AI Open Framework
+site_name: AI Open Platform
 site_description: >-
-  Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo — tabular ML, deep learning,
-  agentic RAG and GraphRAG, assisted forms, voice and a governed data platform, behind a real login, on Kubernetes.
+  An open reference architecture for governed AI — a running platform you can start on a laptop. Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo, behind a real login,
+  on Kubernetes.
 site_author: Angel Martinez-Tenor
 site_url: https://angelmtenor.github.io/ai-circus-framework/
 repo_url: https://github.com/angelmtenor/ai-circus-framework
 repo_name: angelmtenor/ai-circus-framework
 edit_uri: edit/main/docs/
-copyright: AI Open Framework · MIT License
+copyright: AI Open Platform · MIT License
 
 docs_dir: docs
 site_dir: site
@@ -68,6 +68,12 @@ extra:
     - icon: material/school
       link: https://angelmtenor.github.io/ai-open-training/
       name: AI Open Training — the course
+    - icon: material/toolbox
+      link: https://angelmtenor.github.io/ai-circus/
+      name: AI Open Toolkit — a compact reference backend and the tool landscape
+    - icon: material/rocket-launch
+      link: https://angelmtenor.github.io/ai-circus-template/
+      name: AI Open Starter — the project template
 
 plugins:
   - search

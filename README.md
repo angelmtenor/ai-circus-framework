@@ -1,18 +1,28 @@
-<h1 align="center">🎪 AI Open Framework</h1>
+<h1 align="center">🎪 AI Open Platform</h1>
+
+> **About the name.** Part of the AI Open family: Platform, Training, Toolkit and Starter.
+> The family was first called AI Circus, a nod to Monty Python's Flying Circus, so the
+> repository paths and the `ai-circus` package keep that name.
 
 <p align="center">
-  <b>Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo.</b><br>
-  Tabular ML · deep learning · agentic RAG & GraphRAG · assisted forms · voice · a governed data platform — behind a real login, on Kubernetes.
+  <b>An open reference architecture for governed AI — a running platform you can start on a laptop.</b><br>
+  Turn a dataset and a YAML file into a live, explained, multi-tenant AI product demo: tabular ML · deep learning ·
+  agentic RAG & GraphRAG · assisted forms · voice · a governed data platform — behind a real login, on Kubernetes.
 </p>
 
 <p align="center">
   <b>📖 Documentation website: <a href="https://angelmtenor.github.io/ai-circus-framework/">angelmtenor.github.io/ai-circus-framework</a></b>
-  &nbsp;·&nbsp;
-  🎓 Companion course: <a href="https://angelmtenor.github.io/ai-open-training/">AI Open Training</a>
 </p>
 
 <p align="center">
-  <a href="https://angelmtenor.github.io/ai-circus-framework/"><img src="docs/media/ai-open-framework-tron-pitch.webp" alt="AI Open Framework pitch video: a data platform with live tickets, a delivery globe, a money-laundering map, pneumonia and wildfire-smoke detection, an assisted tax form and a governed AI gateway — in a Tron look" width="900"></a>
+  The AI Open family:
+  🎓 <a href="https://github.com/angelmtenor/ai-open-training">AI Open Training</a> (the course, <a href="https://angelmtenor.github.io/ai-open-training/">website</a>)
+  &nbsp;·&nbsp; 🧰 <a href="https://github.com/angelmtenor/ai-circus">AI Open Toolkit</a> (a compact reference backend and the tool landscape)
+  &nbsp;·&nbsp; 🧩 <a href="https://github.com/angelmtenor/ai-circus-template">AI Open Starter</a> (the project template every service comes from)
+</p>
+
+<p align="center">
+  <a href="https://angelmtenor.github.io/ai-circus-framework/"><img src="docs/media/ai-open-framework-tron-pitch.webp" alt="AI Open Platform pitch video: a data platform with live tickets, a delivery globe, a money-laundering map, pneumonia and wildfire-smoke detection, an assisted tax form and a governed AI gateway — in a Tron look" width="900"></a>
   <br><sub><b>▶ The 3-minute pitch</b> (click to watch the narrated video on the documentation website) — data layer → ML, deep learning & GenAI consumption → AI gateway, governance & traceability. Every frame is the real app.</sub>
 </p>
 
@@ -35,7 +45,7 @@
   <br><sub><i>Follow the Money — ten days of payments at 13 banks, replayed hour by hour; every holder scored and explained.</i></sub>
 </p>
 
-> Formerly known as **ai-circus-framework**. **✅ v1.0.0 — the first stable release (7 December 2026).**
+> **✅ v1.0.0 — the first stable release (7 December 2026).**
 > From here on, [Semantic Versioning](https://semver.org/) covers the contracts you build on — the
 > `scenario.yaml` schema, the MCP catalog, the governance JSON Schemas, the services' public HTTP
 > routes and the documented `make` targets (see [Versioning & stability](#versioning--stability)).
@@ -570,7 +580,7 @@ code (see [Adding a new scenario](#adding-a-new-scenario-or-service)).
 | **[Titanic Survival — ML Tutorial](docs/scenarios/titanic.md)** (`titanic`) | `tabular_ml` — classification, domain `tutorial` | Passenger survival probability — a guided **Tutorial** tab (every step of the ML workflow, live charts/metrics/SHAP) and a **Voyage** tab (all 891 passengers aboard an illustrated ship, filterable, SHAP-explained, what-if) · small-data LightGBM, 5-fold CV ROC AUC ≈ 0.88 | Kaggle — Titanic (via angelmtenor/data-science-keras) |
 | **[Toxic Management & Work Environment — NLP + ML Tutorial](docs/scenarios/toxic_leadership.md)** (`toxic_leadership`) | `tabular_ml` — classification with free text, domain `tutorial` | Whether an engineer rated senior management 1–2★, from their review text + job context — the vocabulary of the few who offload their job onto engineers, overload them and spread falsehoods — a 13-chapter **Tutorial**, **The Office** tab (4,000 reviews in an office tower, word-level SHAP, TF-IDF vs sentence-transformer challenger) and an LLM **Leadership check** · small-data LightGBM, 5-fold CV ROC AUC ≈ 0.87, hold-out 0.886 | Kaggle — Glassdoor Job Reviews (CC BY-SA 4.0) |
 | **[Global Health Shipments · Late Delivery Risk](docs/scenarios/logistics.md#global-health-shipments--the-lifeline-globe)** (`global_health_shipments`) | `tabular_ml` — classification, domain `logistics` | Whether a line item of HIV/AIDS medicines or test kits reaches the country after its scheduled date, seen when it is planned — a **Lifeline Globe** tab: 9,949 real shipments (2006-2015) as arcs on a rotating globe, replayed month by month, a split-flap departures board riskiest-first, SHAP + a live one-change re-plan (mode, route, lead time) and an honest out-of-fold backtest reveal · LightGBM, 5-fold CV ROC AUC ≈ 0.90, hold-out 0.92 | USAID SCMS delivery history (US public domain) |
-| **AI Open Framework Reference Guide** (`ai_circus_reference`) | `conversational_rag` | N/A — agentic Q&A over this project's own dev/ML/GenAI reference notes | Original content |
+| **AI Open Training Guide** (`ai_circus_reference`) | `conversational_rag` | N/A — agentic Q&A over the 18 module READMEs of [AI Open Training](https://github.com/angelmtenor/ai-open-training), the family's course (`scripts/prepare_training_docs.py`) | AI Open Training (MIT) |
 | **How This Framework Is Built — Architecture Tutorial** (`framework_architecture`) | `conversational_rag` | N/A — Q&A over this repository's own documentation (architecture guide, component reference, every ADR and scenario guide, which components each scenario uses), with the **Architecture** map tab and an MCP door | This repository's docs |
 | **Public Service Request Portal** (`service_request`) | `assisted_form` | N/A — the assistant fills out and classifies a service-request form live, from conversation | Original content |
 | **Sede Electrónica — Official Tax Forms** (`sede_electronica`) | `assisted_form` — official multi-model layout, domain `public_sector` | N/A — a Spanish-style electronic office (fictional issuer): a general request form + 4 specific models (change of tax address, instalments, refund of undue payments, family situation for withholding); the assistant picks the model, reads uploaded documents, fills the numbered boxes, checks DNI/IBAN and files it with a PDF receipt | Original content (fictional issuer and documents) |
@@ -1065,11 +1075,12 @@ expensive to retrofit once single-tenant assumptions are baked in.
 ### Shared code
 
 Every backend service is generated via real **cookiecutter** generation against
-[`ai-circus-template`](https://github.com/angelmtenor/ai-circus-template) (see
+[AI Open Starter](https://github.com/angelmtenor/ai-circus-template) (`ai-circus-template`; see
 `scripts/new_service.sh`), so each stays an independent `uv` project with its own
-`pyproject.toml`/`uv.lock`/Dockerfile — no monorepo-wide uv workspace. That template is itself
-built on the conventions from [`ai-circus`](https://github.com/angelmtenor/ai-circus), my
-Python best-practices reference repo. Common code (Keycloak token validation, SeaweedFS client,
+`pyproject.toml`/`uv.lock`/Dockerfile — no monorepo-wide uv workspace. The Starter carries this
+platform's conventions; [AI Open Toolkit](https://github.com/angelmtenor/ai-circus) (`ai-circus`)
+applies the same conventions to a compact reference backend (a RAG retriever and two agent demos)
+and keeps a curated landscape of tools beyond the course. Common code (Keycloak token validation, SeaweedFS client,
 entitlement-check client, scenario schema, cache/document-store/event-streaming helpers) lives in
 `libs/shared` (`ai-circus-shared`), added to each service as a local **non-editable** `uv` path
 dependency.
@@ -1525,9 +1536,11 @@ The flow, in short — git-flow per `AGENTS.md` §5:
 
 Created and maintained by **Angel Martinez-Tenor** —
 [github.com/angelmtenor](https://github.com/angelmtenor) — and built largely with the help of
-Anthropic's **Claude** (via Claude Code). It grows out of my earlier
-[`ai-circus`](https://github.com/angelmtenor/ai-circus) (Python best practices) and
-[`ai-circus-template`](https://github.com/angelmtenor/ai-circus-template) (the cookiecutter every
+Anthropic's **Claude** (via Claude Code). It is part of the AI Open family, next to
+[AI Open Training](https://github.com/angelmtenor/ai-open-training) (the course),
+[AI Open Toolkit](https://github.com/angelmtenor/ai-circus) (a compact reference backend and a
+curated landscape of tools beyond the course) and
+[AI Open Starter](https://github.com/angelmtenor/ai-circus-template) (the cookiecutter template every
 service is generated from).
 
 Licensed under the [MIT License](LICENSE).

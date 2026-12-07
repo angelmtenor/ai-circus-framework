@@ -1,7 +1,7 @@
 apiVersion: 1
 providers:
   - name: ai-circus
-    folder: AI Circus
+    folder: AI Open Platform
     type: file
     disableDeletion: true
     allowUiUpdates: false

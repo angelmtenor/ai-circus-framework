@@ -4,6 +4,33 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.2 — 2026-12-07
+
+**AI Open Platform, part of the AI Open family.** The project's display name is now AI Open Platform, next to
+[AI Open Training](https://github.com/angelmtenor/ai-open-training) (the course),
+[AI Open Toolkit](https://github.com/angelmtenor/ai-circus) (a compact reference backend and the tool landscape) and
+[AI Open Starter](https://github.com/angelmtenor/ai-circus-template) (the template every service is generated from).
+The repository, packages, Python modules, Kubernetes resources and Docker images keep their names, so upgrading needs
+nothing beyond the step below for the reference scenario.
+
+### Changed
+- **The name:** the README, the documentation site, the app's logos and tab title, the Grafana dashboards and their
+  folder, the MCP servers' titles (catalog regenerated into the gateway and both chat UIs) and the default author of
+  generated PDFs say AI Open Platform. The README and the site carry the family's tagline, a note on the name and
+  links to the other three repositories; the README's Shared code and Author sections describe each one's role.
+- **The reference scenario indexes the course:** `ai_circus_reference` ("AI Open Training Guide") answers from the
+  18 module READMEs of AI Open Training instead of ai-circus's old reference notes, which the course replaced. The
+  documents are a tracked snapshot of the course's v1.0.0, cut into 176 pieces of at most ~4 KB
+  (`scripts/prepare_training_docs.py`, re-run after a course release): a whole module in one embeddings request
+  OOM-killed llm-gateway. The GitHub fetch is gone, since it reads one folder and the course keeps each README in its
+  own.
+  **Upgrade:** restart `platform-registry`, then `make k3s-vectorize SCENARIOS=ai_circus_reference` (about 50 minutes
+  on CPU; run it detached). The documents now live under `course/`, so a tenant's old notes are no longer indexed.
+
+### Known issue
+- The CI's `integration-smoke` job (`continue-on-error`) fails waiting for `langfuse.localhost`, as it has since before
+  v1.0.0; the run still reports green. Every other job passes.
+
 ## v1.0.1 — 2026-12-07
 
 ### Fixed

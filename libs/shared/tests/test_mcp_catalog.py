@@ -128,7 +128,7 @@ def _librechat_accepts(title: str) -> bool:
     [
         ("Customers (CRM)", "Customers CRM"),
         ("Angel's Surf Co.", "Angel's Surf Co"),
-        ("AI Circus reference notes", "AI Circus reference notes"),
+        ("AI Open Training course", "AI Open Training course"),
         ("(beta) Ledger: v2", "beta Ledger v2"),
         ("...", "fallback_name"),
     ],
