@@ -4,6 +4,19 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.3 — 2026-12-07
+
+### Fixed
+- **A tenant's large document could OOM-kill llm-gateway:** etl-vectorize embedded every chunk of a document in one
+  `/embeddings` request, so a long upload (a 27 KB course module is ~50 chunks) pushed the in-process `local-embed`
+  past its 1536Mi limit. v1.0.2 avoided it for the shipped scenarios by cutting their documents into ~4 KB pieces; a
+  tenant's own documents had no such cut. The shared gateway embedding provider now sends document texts at most
+  `DOCUMENT_BATCH_SIZE` (8) per request, in order, so etl-vectorize's documents and knowledge graphs and prediction's
+  text embeddings are bounded whatever the document's size. Verified on k3s: five uncut course modules (203 chunks)
+  OOM-killed llm-gateway before the fix and index with its memory peaking ~325Mi below the limit after it.
+  **Upgrade:** rebuild and import `etl-vectorize` and `prediction`; no re-vectorize is needed, since the vectors are
+  the same.
+
 ## v1.0.2 — 2026-12-07
 
 **AI Open Platform, part of the AI Open family.** The project's display name is now AI Open Platform, next to

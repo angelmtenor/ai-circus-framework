@@ -143,3 +143,28 @@ def test_build_embedding_provider_rejects_unknown_provider() -> None:
     """An unrecognized EMBEDDING_PROVIDER value fails fast rather than silently picking a default."""
     with pytest.raises(ValueError, match="Unknown EMBEDDING_PROVIDER"):
         build_embedding_provider("bogus", None, None, None)
+
+
+def test_encode_documents_sends_a_large_document_in_bounded_batches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 40-chunk document goes to llm-gateway in several small requests (one request of every chunk
+    OOM-killed its in-process local-embed), and the vectors come back in chunk order.
+    """
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json
+
+        body = json.loads(request.content)
+        bodies.append(body)
+        vectors = [[float(text.split()[1]), 1.0] for text in body["input"]]
+        return httpx.Response(200, json={"data": [{"embedding": v} for v in vectors]})
+
+    _mock_httpx_client(monkeypatch, handler)
+    provider = GatewayEmbeddingProvider("http://llm-gateway:4000", "gw-key", probe=False)
+
+    vectors = provider.encode_documents([f"chunk {i}" for i in range(40)])
+
+    sizes = [len(b["input"]) for b in bodies]  # type: ignore[arg-type]
+    assert len(sizes) == 5 and max(sizes) <= embeddings.DOCUMENT_BATCH_SIZE and sum(sizes) == 40
+    assert vectors == [[float(i), 1.0] for i in range(40)]
+    assert provider.encode_documents([]) == []
