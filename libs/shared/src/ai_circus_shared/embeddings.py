@@ -43,6 +43,12 @@ DEFAULT_VOYAGE_MODEL = "voyage-3.5-lite"
 # routinely exceeds _HTTP_TIMEOUT_SECONDS even once the model is warm/cached.
 _GATEWAY_HTTP_TIMEOUT_SECONDS = 300.0
 
+# At most this many texts per /embeddings request. `local-embed` runs in-process torch
+# inside llm-gateway, whose memory grows with the batch: a 27 KB document sent as ~40
+# chunks of 800 chars in one request OOM-killed it (limit 1536Mi). Callers pass whole
+# documents or knowledge graphs, so encode_documents splits them here, never upstream.
+DOCUMENT_BATCH_SIZE = 8
+
 
 class EmbeddingProvider(Protocol):
     """Backs both ingestion and query-time embedding for one provider/model."""
@@ -109,8 +115,11 @@ class GatewayEmbeddingProvider:
         return [item["embedding"] for item in response.json()["data"]]
 
     def encode_documents(self, texts: list[str]) -> list[list[float]]:
-        """Embed a batch of document chunks for storage."""
-        return self._embed(texts, self._document_params)
+        """Embed document chunks for storage, DOCUMENT_BATCH_SIZE per request, in input order."""
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), DOCUMENT_BATCH_SIZE):
+            vectors += self._embed(texts[start : start + DOCUMENT_BATCH_SIZE], self._document_params)
+        return vectors
 
     def encode_query(self, text: str) -> list[float]:
         """Embed a single search query."""
