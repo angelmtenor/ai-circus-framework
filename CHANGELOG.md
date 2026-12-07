@@ -4,6 +4,16 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.4 — 2026-12-07
+
+### Changed
+- **llm-gateway's memory limit is 2 GiB (was 1536Mi on k3s, 1 GiB on Docker Compose):** the in-process
+  `local-embed` model keeps the pod at ~0.8-1.0 GiB of anonymous memory idle and ~1.2 GiB while etl-vectorize embeds
+  large documents, which left little room under the old limit. Compose and k8s now share the same limit. The request
+  (768Mi) is unchanged, so the cluster schedules as before.
+  **Upgrade:** `kubectl apply -f k8s/base/llm-gateway.yaml` (restarts llm-gateway, ~20 s); on Compose,
+  `docker compose up -d llm-gateway`.
+
 ## v1.0.3 — 2026-12-07
 
 ### Fixed

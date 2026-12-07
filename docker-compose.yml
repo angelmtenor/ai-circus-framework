@@ -760,11 +760,10 @@ services:
       - "127.0.0.1:${LLM_GATEWAY_PORT:-4000}:4000"
     networks: [ai-circus]
     restart: unless-stopped
-    # Bumped from the prior 512m: the `local-embed` model (custom_handler.py) loads a
-    # sentence-transformers/torch model in-process at start-up when
-    # EMBEDDING_PROVIDER=local — the same headroom etl-vectorize/rag-agent needed before
-    # that dependency moved here.
-    mem_limit: 1g
+    # The `local-embed` model (custom_handler.py) loads a sentence-transformers/torch model
+    # in-process at start-up when EMBEDDING_PROVIDER=local: ~0.8-1.0 GiB idle, ~1.2 GiB while
+    # etl-vectorize embeds large documents. Same limit as k8s/base/llm-gateway.yaml.
+    mem_limit: 2g
 
   # Fully local/no-API-key LLM backend for llm-gateway's `llama3` model — OPTIONAL
   # (profile "ollama"): `docker compose up`/`make up` never starts this, to avoid

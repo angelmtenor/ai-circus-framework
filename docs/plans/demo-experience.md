@@ -49,7 +49,7 @@ Phases F0-F5 and part of F6, all deployed on the local k3s cluster and checked i
 - **`scenarios/` is a live hostPath mount.** Old images *ignore* an unknown YAML key (so adding `story:` is safe before
   rebuilding), but they *reject* a value the old schema does not accept (e.g. a chart naming a non-feature column).
   Keep scenario edits valid under the deployed schema, or rebuild every image that loads scenarios first.
-- **llm-gateway shares its pod with the local embedding model** (about 1.2 of 1.5 GiB in use). One batch of 35
+- **llm-gateway shares its pod with the local embedding model** (about 1.2 GiB in use; its limit was 1.5 GiB then, 2 GiB since v1.0.4). One batch of 35
   scenario texts OOM-killed it twice. Embed in small batches of short texts (`EMBED_BATCH = 4`, 600 characters).
 - **A registry rollout restarts the port-forward** (localhost:8010) about 30 s later; a browser check in that window
   finds no scenario cards. Wait for `curl localhost:8010/healthz`.

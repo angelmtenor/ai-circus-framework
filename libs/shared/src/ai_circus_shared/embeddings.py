@@ -45,7 +45,7 @@ _GATEWAY_HTTP_TIMEOUT_SECONDS = 300.0
 
 # At most this many texts per /embeddings request. `local-embed` runs in-process torch
 # inside llm-gateway, whose memory grows with the batch: a 27 KB document sent as ~40
-# chunks of 800 chars in one request OOM-killed it (limit 1536Mi). Callers pass whole
+# chunks of 800 chars in one request OOM-killed it (then limited to 1536Mi). Callers pass whole
 # documents or knowledge graphs, so encode_documents splits them here, never upstream.
 DOCUMENT_BATCH_SIZE = 8
 
