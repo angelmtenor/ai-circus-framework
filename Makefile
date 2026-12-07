@@ -156,7 +156,7 @@ wait-services: ## Wait for platform-registry and every Traefik-routed backend to
 		echo "⏳ waiting for $$host.localhost (via Traefik)..."; \
 		i=0; until curl -sf "http://$$host.localhost/healthz" >/dev/null 2>&1; do \
 			i=$$((i+1)); \
-			[ $$i -ge 60 ] && { echo "❌ $$host.localhost never answered — check: docker compose logs $$host, and that 'getent hosts $$host.localhost' resolves to 127.0.0.1"; exit 1; }; \
+			[ $$i -ge 150 ] && { echo "❌ $$host.localhost never answered — check: docker compose logs $$host, and that 'getent hosts $$host.localhost' resolves to 127.0.0.1"; exit 1; }; \
 			sleep 2; \
 		done; \
 	done
