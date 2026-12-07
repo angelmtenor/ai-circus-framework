@@ -338,7 +338,7 @@ def render_svg(catalog: Catalog) -> str:
     head = [
         f'<rect width="{width}" height="{total_h}" fill="#050b16"/>',
         f'<text x="{left}" y="44" font-size="24" font-weight="800" fill="#f3fbff">'
-        "AI Open Framework: architecture</text>",
+        "AI Open Platform: architecture</text>",
         f'<text x="{left}" y="70" font-size="14" fill="#9fb7cc">Generated from libs/shared/src/ai_circus_shared/'
         f"architecture_catalog.yaml · dashed = optional, switched on with its make target</text>",
         f'<text x="{left + main_w / 2}" y="100" font-size="13" fill="#dcecf7" text-anchor="middle">'
@@ -353,7 +353,7 @@ def render_svg(catalog: Catalog) -> str:
     ]
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {total_h}" width="{width}" height="{total_h}" '
-        f'font-family="{_FONT}" role="img" aria-label="AI Open Framework architecture, by layer">\n'
+        f'font-family="{_FONT}" role="img" aria-label="AI Open Platform architecture, by layer">\n'
         + "\n".join(head + out + legend)
         + "\n</svg>\n"
     )

@@ -236,7 +236,7 @@ class _Renderer:
         self.c = _NumberedCanvas(self.buffer, pagesize=A4, footer=(footer_left, self.words["page"]))
         title = self.variant.title if self.variant else form.title
         self.c.setTitle(_latin(f"{self._code()} {title}".strip()))
-        self.c.setAuthor(_latin(form.issuer or "AI Circus"))
+        self.c.setAuthor(_latin(form.issuer or "AI Open Platform"))
         self.y = PAGE_H - MARGIN
         self.section_number = 0
 

@@ -1,5 +1,5 @@
 # Grafana at http://grafana.localhost: the three datasources wired together (metrics, Tempo traces <-> Loki
-# logs by trace_id) and the framework's dashboards in folder "AI Circus". Anonymous visitors are Viewers;
+# logs by trace_id) and the framework's dashboards in folder "AI Open Platform". Anonymous visitors are Viewers;
 # the admin password comes from Secret `grafana-admin` (`make k3s-obs-up` generates it — never committed).
 apiVersion: apps/v1
 kind: Deployment

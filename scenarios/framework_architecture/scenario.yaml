@@ -68,7 +68,7 @@ story:
 
 chat:
   context: >
-    A tutorial on how the AI Open Framework is built, answered only from its own documentation: the architecture guide
+    A tutorial on how the AI Open Platform is built, answered only from its own documentation: the architecture guide
     and component reference, the architecture details, every architecture decision record (ADR), the MCP,
     data-platform and governance guides, every scenario guide, and a generated document listing which components each
     scenario uses and why. Cite the passages you use, by their source path. If the documents do not say, say so.

@@ -1,6 +1,6 @@
 {
   "uid": "ai-circus-mcp",
-  "title": "AI Circus · MCP servers — calls, refusals, per-API tokens",
+  "title": "AI Open Platform · MCP servers — calls, refusals, per-API tokens",
   "description": "MCP servers built with mcp-kit (docs/adr/0022, 0023, 0025): tool calls, policy refusals, per-API token exchanges, the API behind each server, live token checks (level 3) and the audit lines.",
   "tags": [
     "ai-circus"

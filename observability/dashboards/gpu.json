@@ -1,6 +1,6 @@
 {
   "uid": "ai-circus-gpu",
-  "title": "AI Circus · GPU",
+  "title": "AI Open Platform · GPU",
   "description": "DCGM exporter metrics where it runs; otherwise the same names from data-platform-manager's NVML fallback (source=nvml).",
   "tags": [
     "ai-circus"

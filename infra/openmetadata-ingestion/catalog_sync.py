@@ -232,7 +232,7 @@ def enrich(om: OpenMetadata, slug: str, product: dict[str, Any], scenario_dir: P
                                     "data-ingest: logical replication (CDC) — change log and current state")
     domain_name = product.get("domain", slug).capitalize()
     om.put("domains", {"name": domain_name, "displayName": domain_name, "domainType": "Consumer-aligned",
-                       "description": f"Business domain of the `{slug}` data product (AI Open Framework)."})
+                       "description": f"Business domain of the `{slug}` data product (AI Open Platform)."})
     assets = []
     for dataset in product["datasets"]:
         schema = {"silver": f"{slug}_silver", "gold": f"{slug}_gold"}.get(dataset["layer"], slug)

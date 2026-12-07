@@ -132,7 +132,7 @@ up() {
     echo
     echo "✓ MCP lite stack up on k3d cluster '$CLUSTER' — $url"
     echo "  sign in as admin@, analyst@ or manager@lite-demo.local (password: CHAT_UI_DEMO_PASSWORD in .env)"
-    [ "$OBS" = 1 ] && echo "  Grafana:   http://grafana.localhost (dashboard \"AI Circus · MCP servers\")"
+    [ "$OBS" = 1 ] && echo "  Grafana:   http://grafana.localhost (dashboard \"AI Open Platform · MCP servers\")"
     echo "  check it:  make k3s-mcp-lite-verify      kubectl:  export KUBECONFIG=\$(k3d kubeconfig write $CLUSTER)"
 }
 

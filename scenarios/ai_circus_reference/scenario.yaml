@@ -3,11 +3,12 @@
 
 slug: ai_circus_reference
 kind: conversational_rag
-title: "AI Open Framework Reference Guide"
+title: "AI Open Training Guide"
 description: >
-  Agent-based RAG chatbot answering questions grounded in the ai-circus project's own
-  reference notes: dev environment/tooling, software engineering practices, ML/DS
-  workflow, and generative AI / agent / RAG best practices.
+  Agent-based RAG chatbot answering questions grounded in the 18 modules of AI Open Training,
+  the AI Open family's course: development environment and tooling, data and machine learning,
+  LLMs, RAG, agents and MCP, evals, architecture, microservices, observability, security and
+  Kubernetes.
 role_required: "scenario:ai_circus_reference"
 industry: general
 icon: "📚"
@@ -17,60 +18,55 @@ icon: "📚"
 # questions are answered directly, without retrieval (see libs/shared/scenario_schema).
 # The scenario told for someone with no context: the Overview tab and its guided demo (scenario_schema.StoryConfig).
 story:
-  headline: "Ask the project's own reference notes, and get every answer with its source"
+  headline: "Ask the AI Open Training course, and get every answer with its source"
   problem: >
-    A team building with this framework keeps notes on tooling, engineering practice, machine learning and
-    generative AI. Finding the right note when a question comes up is slow. A grounded assistant answers from those
-    notes only and cites each passage, and the same notes are open to any MCP client.
-  audience: ["Engineers", "Data scientists", "New team members"]
-  with_ai: "Questions answered from the indexed notes with every passage cited, a library to read them, and an MCP door."
+    AI Open Training is an 18-module course, from an empty laptop to production AI systems. Finding the right page
+    when a question comes up mid-lab is slow. A grounded assistant answers from the course only and cites each
+    passage, and the same modules are open to any MCP client.
+  audience: ["Learners", "Engineers", "Data scientists", "New team members"]
+  with_ai: "Questions answered from the indexed modules with every passage cited, a library to read them, and an MCP door."
   value:
     - {value: "100 %", label: "Answers with sources", note: "Every reply cites the passages it used."}
     - {value: "3", label: "MCP tools", note: "List sources, search documents, read a document."}
   flow:
-    - {title: "Reference notes", kind: source, tab: library, text: "The notes, chunked and indexed per tenant."}
+    - {title: "Course modules", kind: source, tab: library, text: "The module READMEs, chunked and indexed per tenant."}
     - {title: "Grounded assistant", kind: assistant, tab: assistant, text: "Retrieves the closest passages and answers from them, citing each one."}
     - {title: "MCP door", kind: output, tab: mcp, text: "The same search and reading tools for any MCP client."}
   data_sources:
-    - {name: "ai-circus reference notes", kind: documents, origin: public, provider: "The ai-circus repository's reference folder (GitHub), with a vendored fallback", feeds: "Every passage the assistant searches and cites."}
+    - {name: "AI Open Training modules", kind: documents, origin: public, provider: "The module READMEs of github.com/angelmtenor/ai-open-training (MIT), as a tracked snapshot", feeds: "Every passage the assistant searches and cites."}
   models: []
   demo:
     minutes: 4
     steps:
-      - {title: "The question", tab: "overview", show: "The headline and the flow.", say: "An assistant that answers only from your notes, and shows them."}
+      - {title: "The question", tab: "overview", show: "The headline and the flow.", say: "An assistant that answers only from the course, and shows where."}
       - {title: "Ask", tab: "assistant", show: "The answer and its cited passages.", say: "Every claim points at a passage.", ask: "What does SHAP actually tell you about a model's predictions?"}
       - {title: "The library", tab: "library", show: "The indexed documents and their passages, in order.", say: "What the assistant can read, open to anyone."}
-      - {title: "From any MCP client", tab: "mcp", show: "The door's tools and a live check.", say: "The same notes from Claude Desktop, LibreChat or any MCP client, with the same token."}
+      - {title: "From any MCP client", tab: "mcp", show: "The door's tools and a live check.", say: "The same modules from Claude Desktop, LibreChat or any MCP client, with the same token."}
 
 chat:
   context: >
-    A learning/reference guide for building the ai-circus project itself: dev
-    environment setup (WSL/Docker/uv/ruff/pre-commit), software engineering principles
-    (SOLID/DRY/KISS, CI/CD, IaC, code review), machine learning/data science workflow
-    and explainability (SHAP/LIME), and generative AI / agent / RAG best practices and
-    tooling.
+    AI Open Training, a hands-on AI engineering course in 18 modules and four levels: the
+    development environment (Ubuntu, WSL, Docker, uv, ruff, pre-commit), working with a
+    coding agent, data and machine learning (LightGBM, Optuna, SHAP), LLMs, RAG, agents and
+    MCP, evals, architecture and ADRs, microservices behind an LLM gateway, Docker Compose,
+    a data platform, observability, security and CI/CD, and Kubernetes (k3s/k3d).
   sample_questions:
-    - "What dev environment does ai-circus recommend, and why?"
-    - "What's the recommended workflow for ML explainability?"
-    - "What GenAI/RAG courses or reference repos does ai-circus recommend studying first?"
+    - "What development environment does the course recommend, and why?"
     - "What does SHAP actually tell you about a model's predictions?"
-    - "What software engineering practices should I follow before opening a pull request?"
+    - "How do I evaluate a RAG pipeline before shipping it?"
+    - "Why does every model call go through an LLM gateway?"
+    - "What does make check run before I open a pull request?"
 
 documents:
-  # Source documents fetched at bootstrap straight from the ai-circus repo's own
-  # reference/ folder (kept in sync with upstream instead of copy-pasted into this
-  # repo) — see etl_vectorize.core.vectorize.ensure_raw_docs / fetch_github_docs.
-  # sample_docs/ is a vendored snapshot of that same content, used only if the
-  # GitHub fetch fails (rate limit, outage, no network) — see DocumentsConfig's
-  # docstring. Re-sync it by hand after upstream reference/ changes; it's a fallback,
-  # not the source of truth.
+  # sample_docs/ is a tracked snapshot of AI Open Training's module READMEs, each cut into
+  # pieces of at most ~4 KB (llm-gateway embeds a document in one request), written by
+  # scripts/prepare_training_docs.py from a clone of the course (re-run it after a course release). A re-run of etl-vectorize keeps each tenant in step with it
+  # (etl_vectorize.core.vectorize.sync_seed_docs). The prefix is not "raw/" on purpose: a tenant
+  # indexed before v1.0.2 holds the old ai-circus notes there, and the new prefix makes its next
+  # run start from the course instead of keeping them.
   bucket: "scenario-ai-circus-reference"
-  raw_prefix: "raw/"
+  raw_prefix: "course/"
   seed_prefix: "sample_docs"
-  github_source:
-    repo: "angelmtenor/ai-circus"
-    path: "reference"
-    ref: "develop"
   chunking:
     strategy: recursive_character
     chunk_size: 800

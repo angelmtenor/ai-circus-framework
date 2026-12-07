@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1442" width="1640" height="1442" font-family="Inter, 'Segoe UI', Arial, Helvetica, sans-serif" role="img" aria-label="AI Open Framework architecture, by layer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1442" width="1640" height="1442" font-family="Inter, 'Segoe UI', Arial, Helvetica, sans-serif" role="img" aria-label="AI Open Platform architecture, by layer">
 <rect width="1640" height="1442" fill="#050b16"/>
-<text x="40" y="44" font-size="24" font-weight="800" fill="#f3fbff">AI Open Framework: architecture</text>
+<text x="40" y="44" font-size="24" font-weight="800" fill="#f3fbff">AI Open Platform: architecture</text>
 <text x="40" y="70" font-size="14" fill="#9fb7cc">Generated from libs/shared/src/ai_circus_shared/architecture_catalog.yaml · dashed = optional, switched on with its make target</text>
 <text x="658.0" y="100" font-size="13" fill="#dcecf7" text-anchor="middle">People in a browser · chat apps and MCP clients · model providers outside the cluster</text>
 <path d="M 658.0 106 L 658.0 118" stroke="#7d8fa3" stroke-width="2"/>
