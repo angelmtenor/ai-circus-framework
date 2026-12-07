@@ -4,6 +4,50 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.0 — 2026-12-07
+
+**The first stable release.** After 73 minor releases, the framework's contracts are settled. From here on,
+[Semantic Versioning](https://semver.org/) covers them, and breaking one means a new major version (README:
+[Versioning & stability](README.md#versioning--stability)). Upgrading from v0.73.0 needs nothing: no contract changed.
+
+### What 1.0.0 is
+- **Five scenario kinds, each a `scenario.yaml`:** tabular ML (classification, regression, forecasts, SHAP for every
+  prediction, several models per scenario), deep learning (NLP and computer vision on ONNX Runtime), agentic RAG and
+  GraphRAG, assisted forms, and a governed open-source data platform. One service instance per kind serves every
+  scenario of that kind, and showpiece tabs are generic renderers that any scenario can reuse.
+- **Multi-tenant by construction:** a tenant is a Keycloak Organization; every service re-checks the caller's
+  entitlement with `platform-registry`, and every read of data, models or vectors is scoped by `org_id`.
+- **One gateway for every model call** (`llm-gateway`, LiteLLM): any provider or a local model, per-tenant budgets,
+  the policy decision point and the MCP gateway. MCP doors for chat clients come from one catalog, with per-API
+  tokens, pseudonymous users and mutual TLS at level 3.
+- **Governance-ready and observable:** open contracts (CloudEvents, a chained audit trail, policy, AI-BOM inventory)
+  for an external AI management system, all off by default; metrics, JSON logs and OpenTelemetry traces through a
+  redacting exporter.
+- **A guided app:** the Guide (architecture tutorial plus screen actions), push-to-talk voice and dictation, an
+  Executive · Analyst · Engineer switch, and the admin Platform page for health, usage and start/stop.
+- **Runs on a laptop:** k3s/k3d is the default target, with lite and demo profiles (`make k3s-demo-platform` is about
+  4.7 GiB of pods); Docker Compose is kept as an equivalent path.
+
+### Changed
+- **Versioning & stability:** the README now has a section that lists the public contracts (the `scenario.yaml`
+  schema, the MCP catalog format, the governance JSON Schemas, the public HTTP routes, the documented `make` targets
+  and `.env` settings). It also lists what may change in any release.
+- **README and documentation website:** the "work in progress" notes give way to the v1.0.0 notice, the README gets
+  a release badge, and the site's footer shows the version.
+- **`make wait-services`** waits up to 5 minutes for each backend, not 2: on a first boot llm-gateway downloads and
+  warms the embedding model before it answers, and the assistant waits for it.
+
+### Fixed
+- **CI has failed on `main` and `develop` since at least v0.52.0.** These were the causes:
+  - **`uv audit` failed in every service** on 30 advisories against `filelock` 4.2.4 (and 4.2.10). Every lock file is
+    now on `filelock` 4.3.3, and each of the 20 uv projects audits clean.
+  - **The container scan of data-platform-manager** failed on CVE-2026-49272 (HIGH) in `oauthlib` 4.0.0. It is now
+    on 4.0.1.
+  - The audit exceptions of llm-gateway (three old filelock advisories, from when litellm still pinned `filelock<4`)
+    and agui-voice (an nltk advisory) no longer match anything, so they are gone.
+- **The README's "Reserved for later"** no longer lists cross-service tracing or prediction-time drift monitoring. Both
+  are built.
+
 ## v0.73.0 — 2026-12-06
 
 ### Added
