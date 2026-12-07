@@ -58,9 +58,9 @@ chat:
     - "What does make check run before I open a pull request?"
 
 documents:
-  # sample_docs/ is a tracked snapshot of AI Open Training's module READMEs, one file per
-  # module, written by scripts/prepare_training_docs.py from a clone of the course (re-run it
-  # after a course release). A re-run of etl-vectorize keeps each tenant in step with it
+  # sample_docs/ is a tracked snapshot of AI Open Training's module READMEs, each cut into
+  # pieces of at most ~4 KB (llm-gateway embeds a document in one request), written by
+  # scripts/prepare_training_docs.py from a clone of the course (re-run it after a course release). A re-run of etl-vectorize keeps each tenant in step with it
   # (etl_vectorize.core.vectorize.sync_seed_docs). The prefix is not "raw/" on purpose: a tenant
   # indexed before v1.0.2 holds the old ai-circus notes there, and the new prefix makes its next
   # run start from the course instead of keeping them.

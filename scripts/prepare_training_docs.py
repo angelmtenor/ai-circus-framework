@@ -4,15 +4,20 @@
 The scenario used to index ai-circus's `reference/` notes, a learning itinerary that the course
 now replaces (ai-circus keeps only a pointer and its tool landscape). This script copies each
 course module's README from a local clone of https://github.com/angelmtenor/ai-open-training
-into `scenarios/ai_circus_reference/sample_docs/<module>.md`, the tracked seed that
+into `scenarios/ai_circus_reference/sample_docs/<module>--NN.md`, the tracked seed that
 etl-vectorize chunks and embeds. Relative links (labs, figures, other modules) are rewritten
 to absolute GitHub URLs, since the snapshot lives outside the course repository.
+
+Each README is cut into small pieces with the architecture tutorial's `split_markdown` (at `## `
+sections, then paragraphs; every piece headed by its module, section and source URL):
+etl-vectorize embeds a document's chunks in one llm-gateway request, and a whole module in one
+request OOM-killed llm-gateway's `local-embed`.
 
 The snapshot is committed, like the architecture tutorial's: a re-run of the cluster's
 pipeline keeps each tenant in step with it (`etl_vectorize.core.vectorize.sync_seed_docs`).
 
-Run, standard library only, after a course release:
-`python3 scripts/prepare_training_docs.py --source ../ai-open-training --ref v1.0.0`
+Run with libs/shared's environment, after a course release:
+`libs/shared/.venv/bin/python scripts/prepare_training_docs.py --source ../ai-open-training --ref v1.0.0`
 Add `--check` to fail when the committed snapshot differs from the clone.
 """
 
@@ -24,10 +29,11 @@ import re
 import sys
 from pathlib import Path
 
+from ai_circus_shared.architecture import split_markdown
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS_DIR = ROOT / "scenarios" / "ai_circus_reference" / "sample_docs"
 REPO_URL = "https://github.com/angelmtenor/ai-open-training"
-SITE_URL = "https://angelmtenor.github.io/ai-open-training"
 
 # A markdown link or image target, or an HTML src/href, that is relative: not a URL, an anchor or a
 # mail address.
@@ -47,18 +53,17 @@ def absolute_links(text: str, module: str, ref: str) -> str:
 
 
 def training_docs(source: Path, ref: str) -> dict[str, str]:
-    """File name in sample_docs/ -> content, one per course module, in module order."""
+    """File name in sample_docs/ -> content: every course module cut into pieces, in module order."""
     modules = sorted(path for path in (source / "modules").iterdir() if (path / "README.md").is_file())
     if not modules:
         raise SystemExit(f"No modules/*/README.md under {source}: is it a clone of {REPO_URL}?")
     docs: dict[str, str] = {}
     for module in modules:
         body = absolute_links((module / "README.md").read_text(encoding="utf-8"), module.name, ref)
-        header = (
-            f"<!-- AI Open Training, module {module.name} ({ref}). Source: {REPO_URL}/blob/{ref}/modules/"
-            f"{module.name}/README.md · website: {SITE_URL}/modules/{module.name}.html -->\n\n"
-        )
-        docs[f"{module.name}.md"] = header + body
+        label = f"modules/{module.name}/README.md"
+        where = f"Source: AI Open Training, module {module.name} ({ref}): {REPO_URL}/blob/{ref}/{label}"
+        for i, piece in enumerate(split_markdown(label, body), start=1):
+            docs[f"{module.name}--{i:02d}.md"] = piece.replace(f"Source: {label} (this repository)", where, 1)
     return docs
 
 
@@ -75,7 +80,7 @@ def main() -> int:
         if current != docs:
             print(f"{DOCS_DIR.relative_to(ROOT)} is out of date: run scripts/prepare_training_docs.py", file=sys.stderr)
             return 1
-        print(f"✓ {len(docs)} course modules up to date")
+        print(f"✓ {len(docs)} pieces of the course modules up to date")
         return 0
 
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
@@ -83,7 +88,7 @@ def main() -> int:
         (DOCS_DIR / stale).unlink()
     for name, text in docs.items():
         (DOCS_DIR / name).write_text(text, encoding="utf-8")
-    print(f"✓ Wrote {len(docs)} course modules to {DOCS_DIR.relative_to(ROOT)}")
+    print(f"✓ Wrote {len(docs)} pieces of the course modules to {DOCS_DIR.relative_to(ROOT)}")
     return 0
 
 
