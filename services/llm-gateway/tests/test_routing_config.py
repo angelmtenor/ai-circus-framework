@@ -41,7 +41,8 @@ def test_fallback_chains_name_existing_routes() -> None:
 @pytest.mark.parametrize("primary", sorted(_fallback_chains()))
 def test_first_fallback_sustains_an_agent_turn(primary: str) -> None:
     """An agent turn makes several calls within a minute: a first fallback with a small token-per-minute
-    quota (Groq's free gpt-oss-120b: 8000) answered a multi-tool turn in ~150 s of 429 retries."""
+    quota (Groq's free gpt-oss-120b: 8000) answered a multi-tool turn in ~150 s of 429 retries.
+    """
     first = _fallback_chains()[primary][0]
     assert _routes()[first]["litellm_params"]["tpm"] >= 50_000, first
 

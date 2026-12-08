@@ -93,12 +93,14 @@ def build_agui_agent(llm: BaseChatModel, system_prompt: str, tools: list[BaseToo
     docstring). See rag_agent.core.agent.build_agui_agent for why CopilotKitMiddleware/
     CopilotKitState/checkpointer are needed.
     """
+    # CopilotKitState is a TypedDict with `messages`, not a langchain AgentState subclass (works at runtime);
+    # langchain 1.5's overloads reject it, so pyrefly reports the whole call.
+    # pyrefly: ignore [no-matching-overload]
     return create_agent(
         llm,
         tools=tools,
         system_prompt=system_prompt,
         middleware=[CopilotKitMiddleware()],
-        # pyrefly: ignore [bad-argument-type]
         state_schema=CopilotKitState,
         checkpointer=InMemorySaver(),
     )

@@ -448,6 +448,9 @@ export function useVoiceSession(
         if (stateRef.current !== "talking" && !stopped) playAudioChunk(parsed.audio);
         return;
       }
+      // client-js 1.18 also surfaces the server's interruption frames; this session stops replies itself
+      // (push-to-talk and the stop button), so they carry nothing it needs, as before 1.18.
+      if (parsed.type === "interruption") return;
       const message = parsed.message as { type?: string; data?: Record<string, unknown> };
       switch (message.type) {
         case "bot-ready":
