@@ -4,6 +4,23 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.7 — 2026-12-08
+
+### Changed
+- **Dependencies: Dependabot's minor-and-patch group in every project** (its 18 grouped PRs, re-locked on the current
+  `develop`): among others FastAPI 0.165, pydantic 2.14, langchain 1.5, pipecat 1.17, shap 0.54, torch 2.15,
+  CopilotKit 1.90, React 19.3.1, Vite 8.4, ruff 0.17 and pyrefly 1.5. Major-version updates (GitHub Actions, the
+  node/nginx/ubuntu base images, pyarrow 26, kubernetes 37, ag-ui-protocol 1.0) are left for separate changes.
+
+### Fixed
+- **Models trained before the upgrade still load:** shap 0.54 no longer depends on numba, but explainers pickled by
+  shap 0.52 reference it, so prediction could not load any existing model. prediction now depends on numba itself.
+- Small typing changes for the new pipecat (voice client and agui-voice's STT) and langchain (the agents'
+  `create_agent` call); no change in behaviour.
+
+**Upgrade:** `make k3s-build k3s-import`, then restart every application deployment; no retraining or re-vectorizing
+is needed.
+
 ## v1.0.6 — 2026-12-08
 
 ### Fixed
