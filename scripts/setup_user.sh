@@ -16,7 +16,7 @@
 #   • Configures basic Git settings (default branch; warns if user.name/email are unset)
 #   • Sets a simple, colored bash prompt
 #   • Adds a convenient alias: `setup` → re-run this script (absolute path)
-#   • Installs or updates NVM (Node Version Manager) and ensures Node.js 22 (LTS)
+#   • Installs or updates NVM (Node Version Manager) and ensures Node.js 26 (LTS)
 #   • Installs/updates `uv` CLI tool
 #
 # Notes:
@@ -31,7 +31,7 @@
 # terminal). Each step reports its own failure and main() stops on the first one.
 SOURCED=false
 [[ ${BASH_SOURCE[0]} != "$0" ]] && SOURCED=true
-NODE_VERSION=22   # matches ai-circus-framework's CI (.github/workflows/ci.yml); Node 20 is EOL
+NODE_VERSION=26   # matches ai-circus-framework's CI (.github/workflows/ci.yml) and ui-react/Dockerfile
 
 BASHRC="$HOME/.bashrc"
 LOCAL_BIN="$HOME/.local/bin"

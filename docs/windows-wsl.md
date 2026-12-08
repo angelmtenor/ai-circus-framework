@@ -127,7 +127,7 @@ sudo ./scripts/setup_sudo.sh
 
 **User half** — no `sudo`: `~/.local/bin` on `PATH`, [`uv`](https://docs.astral.sh/uv/)
 (manages every backend service's Python ≥ 3.14 — `uv sync` downloads it, no
-`apt install python`), `nvm` + **Node.js 22** (what CI and `ui-react` use), `git`'s default
+`apt install python`), `nvm` + **Node.js 26** (what CI and `ui-react` use), `git`'s default
 branch, and a coloured prompt. It warns — rather than inventing one — if your git identity is
 unset, so set it first:
 

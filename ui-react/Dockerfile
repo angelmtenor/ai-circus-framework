@@ -1,4 +1,4 @@
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 COPY ui-react/package.json ui-react/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
@@ -27,7 +27,7 @@ RUN npm run build \
 
 # Unprivileged variant: runs as UID 101 on :8080, so k8s can enforce runAsNonRoot with
 # every capability dropped (stock nginx starts as root to bind :80).
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY ui-react/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

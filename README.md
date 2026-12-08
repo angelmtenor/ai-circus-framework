@@ -668,7 +668,7 @@ neither is ever a model input.
 - **Docker Compose (alternative)** — Docker + Docker Compose, `make`.
 - **At least one LLM provider**, either way — a free API key (Google Gemini's free tier is
   easiest) *or* the bundled local Ollama fallback. Chat features simply won't answer without one.
-- **To contribute** (not just run): `git-flow` (AVH), `uv`, Node.js 22 — all installed by step 0.
+- **To contribute** (not just run): `git-flow` (AVH), `uv`, Node.js 26 — all installed by step 0.
 
 Already have all that? Skip to step 1. Otherwise step 0 provisions a fresh Ubuntu machine —
 native, VM, or WSL2 — in a few minutes.
@@ -690,7 +690,7 @@ mkdir -p ~/PROJECTS && cd ~/PROJECTS && git clone https://github.com/angelmtenor
 
 Two idempotent, non-interactive scripts, split by privilege level — the **root half** (system
 update; `make`, `git-flow`, `curl`, compilers, `python3`, `pipx`, UTC timezone) and the **user
-half** (`uv`, `nvm` + Node.js 22, `~/.local/bin` on `PATH`, git defaults — it warns if
+half** (`uv`, `nvm` + Node.js 26, `~/.local/bin` on `PATH`, git defaults — it warns if
 `user.name`/`user.email` are unset, so set those first):
 
 ```bash
