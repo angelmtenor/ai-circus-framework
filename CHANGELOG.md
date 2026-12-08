@@ -4,6 +4,27 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.6 — 2026-12-08
+
+### Fixed
+- **Chat turns on the default `gemini-flash` model take seconds again, not minutes.** The free Gemini tier often answers
+  503 "high demand" only after 9-40 s, and LiteLLM's router retried it twice per call and never cools down a
+  single-deployment model group on a 503, so every call of an agent turn paid that wait before falling back (17-40 s
+  per answer). The fallback, Groq's free gpt-oss-120b, allows 8000 tokens per minute, so a turn with several tool
+  calls then hit a 429 on nearly every call and waited 6-23 s per retry: ~150 s per Guide turn. `gemini-flash` now
+  fails fast (no retries, 10 s to the first streamed chunk, 20 s for a whole answer, and a 60 s cooldown after one
+  failure) and its fallback chain is `[claude-haiku, groq-llama]`. Measured on k3s with `gemini-flash` active: a
+  failing call falls back in ~1 s and a Guide turn that searches the docs takes 8-10 s. The chat still tells the user
+  which model answered.
+- A new test keeps every fallback chain fail-fast and its first fallback able to sustain an agent turn
+  (at least 50 000 tokens per minute).
+
+**Cost:** `claude-haiku` is paid (cents per turn), and it answers only when Gemini fails; each tenant's spend cap
+still applies. Groq stays as the last, free resort.
+**Upgrade:** rebuild and import `llm-gateway`, then `kubectl -n ai-circus rollout restart deployment/llm-gateway`
+(Compose: `docker compose up -d --build llm-gateway`). Nothing changes for a tenant whose active model is not
+`gemini-flash`.
+
 ## v1.0.5 — 2026-12-07
 
 ### Fixed

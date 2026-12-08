@@ -56,12 +56,34 @@ model_list:
   # pushing new users to the 3.x line instead — hence 3.1, not 2.5, Flash Lite here.
   # If this 404s again on your key, check https://ai.google.dev/gemini-api/docs/models
   # for the current free-tier "flash-lite"-class model and swap it in.
+  #
+  # Fail fast to the fallback chain below (`fallbacks`). The free tier often answers
+  # 503 "high demand" only after 9-40 s, and the router's defaults made that worse:
+  # two retries of the same overloaded model per call, and no cooldown for a
+  # single-deployment model group on a 503. An agent turn makes several calls, so a
+  # chat turn took 17-40 s before reaching its fallback. Here: no retries (the
+  # fallback is the retry), 10 s to the first streamed chunk, 20 s for a whole
+  # non-streamed answer, and after one such failure the route is skipped for 60 s,
+  # so the next calls go straight to the fallback. Measured on k3s (2026-12-08): a
+  # failing call now falls back in ~1 s, and the calls after it take 0.1-0.5 s.
   - model_name: gemini-flash
     litellm_params:
       model: gemini/gemini-3.1-flash-lite
       api_key: os.environ/GOOGLE_API_KEY
       rpm: 15
       tpm: 1000000
+      num_retries: 0
+      stream_timeout: 10
+      timeout: 20
+      cooldown_time: 60
+    model_info:
+      # A named exception type overrides litellm's "never cool down a
+      # single-deployment model group" safety net; a bare `allowed_fails` would not.
+      allowed_fails_policy:
+        ServiceUnavailableErrorAllowedFails: 0
+        InternalServerErrorAllowedFails: 0
+        RateLimitErrorAllowedFails: 0
+        TimeoutErrorAllowedFails: 0
 
   # Same GOOGLE_API_KEY, more capable tiers. 3.8 Flash is Google's recommended default
   # for new projects (stable, Sept 2026); 3.1 Pro is the newest Pro, still a preview
@@ -356,12 +378,16 @@ litellm_settings:
   # (ModelUsageCallback) rather than silently swapping models on the user.
   #
   # This default chain covers gemini-flash (the free-tier default active model —
-  # see rag_agent/assistant/form_agent settings.yaml's LLM_MODEL) with two other
-  # free-tier providers so a single provider outage doesn't stall every chat
-  # scenario. Add further `<primary>: [<fallback>, ...]` entries here as needed —
-  # nothing falls back unless it's listed.
+  # see rag_agent/assistant/form_agent settings.yaml's LLM_MODEL) so a provider
+  # outage doesn't stall every chat scenario. claude-haiku (paid, cents per turn)
+  # comes before groq-llama: Groq's free tier allows gpt-oss-120b 8000 tokens per
+  # minute, so an agent turn with several tool calls (the Guide makes 5-7) got a 429
+  # on nearly every call and waited 6-23 s per retry, ~150 s per turn (measured on
+  # k3s, 2026-12-08); gpt-oss-20b ran out of quota by the third call too. Groq stays
+  # as the last, free resort. Add further `<primary>: [<fallback>, ...]` entries
+  # here as needed — nothing falls back unless it's listed.
   fallbacks:
-    - gemini-flash: [groq-llama, claude-haiku]
+    - gemini-flash: [claude-haiku, groq-llama]
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
