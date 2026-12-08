@@ -16,7 +16,14 @@ from ai_circus_shared.tabular_ml import (
     artifact_checksum,
 )
 
-from prediction.core.model_cache import MAX_CACHED_TENANTS, CorruptArtifactError, ModelCache, ModelNotTrainedError
+from prediction.core.model_cache import (
+    MAX_CACHED_TENANTS,
+    CorruptArtifactError,
+    ModelCache,
+    ModelLoadError,
+    ModelNotTrainedError,
+    ModelUnavailableError,
+)
 
 
 class FakeObjectStore:
@@ -293,6 +300,95 @@ def test_preload_warms_every_trained_scenario_and_skips_the_rest(stores: dict[st
     assert len(stores["churn"].get_calls) == calls_after_preload
     with pytest.raises(ModelNotTrainedError):  # still lazily retried on a real request
         cache.get("org-1", "untrained")
+
+
+def _plant_unloadable_explainer(store: FakeObjectStore, org_id: str) -> None:
+    """An explainer whose checksum is right but whose pickle names a module this image lacks —
+    what explainers pickled by shap <= 0.52 did once numba was gone (v1.0.7).
+    """
+    unloadable = b"cno_such_module_for_this_test\nExplainer\n."  # pickle: GLOBAL + STOP
+    store.put(org_id, MODEL_EXPLAINER_KEY, unloadable)
+    metadata = json.loads(store.objects[org_id, MODEL_METADATA_KEY])
+    metadata[MODEL_CHECKSUMS_METADATA_FIELD]["explainer"] = artifact_checksum(unloadable)
+    store.put(org_id, MODEL_METADATA_KEY, json.dumps(metadata).encode())
+
+
+def test_get_turns_an_unloadable_artifact_into_a_model_load_error_remembered_for_a_while(
+    stores: dict[str, FakeObjectStore], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A load that fails for any reason is a ModelUnavailableError (app.py: 503, with CORS), and
+    the next requests fail at once without downloading again until the retry window passes.
+    """
+    from prediction.core import model_cache as model_cache_module
+
+    store = stores["churn"]
+    _plant_unloadable_explainer(store, "org-1")
+    now = [1000.0]
+    monkeypatch.setattr(model_cache_module.time, "monotonic", lambda: now[0])
+    cache = ModelCache(stores, fallback_org_id="org-1")
+
+    with pytest.raises(ModelLoadError, match="ModuleNotFoundError") as first:
+        cache.get("org-1", "churn")
+    assert isinstance(first.value, ModelUnavailableError)
+    calls_after_first_attempt = len(store.get_calls)
+
+    for _ in range(5):
+        with pytest.raises(ModelLoadError):
+            cache.get("org-1", "churn")
+    assert len(store.get_calls) == calls_after_first_attempt  # no re-download inside the window
+
+    _seed(store, "org-1", "random_forest")  # fixed (e.g. retrained) — picked up after the window
+    now[0] += model_cache_module.LOAD_FAILURE_RETRY_SECONDS + 1
+    assert cache.get("org-1", "churn").metadata["model_name"] == "random_forest"
+    assert not cache._failures
+
+
+def test_concurrent_requests_for_a_failing_model_load_it_once_and_all_fail_fast(
+    stores: dict[str, FakeObjectStore],
+) -> None:
+    """The v1.0.7 hang: a page's burst of calls queued behind the per-key lock and each one
+    re-ran the slow failing load in turn. Now only the first loads; the rest fail when it does.
+    """
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = stores["churn"]
+    _plant_unloadable_explainer(store, "org-1")
+    explainer_downloads: list[float] = []
+    release = threading.Event()
+    real_get = store.get
+
+    def slow_get(org_id: str, path: str) -> bytes:
+        if path == MODEL_EXPLAINER_KEY:
+            explainer_downloads.append(time.monotonic())
+            release.wait(timeout=5)  # the first load stays in flight until every caller is queued
+        return real_get(org_id, path)
+
+    store.get = slow_get  # type: ignore[method-assign]
+    cache = ModelCache(stores, fallback_org_id="org-1")
+    callers = 8
+
+    def call() -> type[BaseException] | None:
+        try:
+            cache.get("org-1", "churn")
+        except BaseException as exc:
+            return type(exc)
+        return None
+
+    with ThreadPoolExecutor(max_workers=callers) as pool:
+        futures = [pool.submit(call) for _ in range(callers)]
+        deadline = time.monotonic() + 5
+        while not explainer_downloads and time.monotonic() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.1)  # let the other callers reach the lock
+        release.set()
+        started = time.monotonic()
+        errors = [future.result(timeout=5) for future in futures]
+
+    assert errors == [ModelLoadError] * callers
+    assert len(explainer_downloads) == 1
+    assert time.monotonic() - started < 2
 
 
 def test_get_loads_checksum_verified_out_of_fold_scores(stores: dict[str, FakeObjectStore]) -> None:

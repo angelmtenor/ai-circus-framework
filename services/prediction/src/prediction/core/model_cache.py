@@ -8,7 +8,9 @@ every tenant of each — the trained pipeline/explainer are loaded from SeaweedF
 fallback org's model of every scenario at start-up (all 13 take ~3 s and ~130 MB), so no
 demo's first prediction waits for a download; a tenant with its own model loads it lazily. A per-key
 lock avoids a cold-start cache stampede (N concurrent first-requests for the same key
-each redundantly hitting SeaweedFS) without needing to convert this service to async.
+each redundantly hitting SeaweedFS) without needing to convert this service to async. A load
+that fails is remembered for LOAD_FAILURE_RETRY_SECONDS, so the callers queued behind it fail
+at once (503) instead of each repeating the same failing load.
 """
 
 from __future__ import annotations
@@ -71,6 +73,14 @@ class ModelNotTrainedError(ModelUnavailableError):
     """Raised when no trained model artifacts exist for a scenario, for either the
     tenant's own org or the shared fallback org (e.g. `training` never ran, or errored
     out, for this scenario) — as opposed to `store.get()` bubbling up a raw SeaweedFS 404.
+    """
+
+
+class ModelLoadError(ModelUnavailableError):
+    """Raised when a scenario's artifacts exist and pass their checksums but still can't be
+    loaded — e.g. an explainer pickled against a library this image lacks (shap <= 0.52
+    explainers reference numba), or SeaweedFS failing mid-download. Wraps the original
+    exception so callers get a fast 503 instead of an unhandled 500.
     """
 
 
@@ -151,6 +161,11 @@ MAX_CACHED_DATASETS = 8
 #: Long enough to cover one Data-tab visit's burst of calls; short enough that a re-run
 #: of etl-tabular shows up without restarting this service.
 DATASET_TTL_SECONDS = 300.0
+#: How long a failed load is remembered: every request for that (org, scenario) in this
+#: window fails at once instead of re-downloading and re-unpickling the same broken
+#: artifacts one after another behind the per-key lock. Without it a page's burst of calls
+#: queued for minutes and exhausted the threadpool, starving every other route.
+LOAD_FAILURE_RETRY_SECONDS = 30.0
 
 
 class ModelCache:
@@ -184,6 +199,8 @@ class ModelCache:
         self._sources: dict[tuple[str, str], str] = {}
         self._datasets: dict[tuple[str, str], tuple[pd.DataFrame, float]] = {}
         self._graphs: dict[tuple[str, str], tuple[NetworkGraph, float]] = {}
+        # (source org, scenario) -> (error class, message, retry-after monotonic time).
+        self._failures: dict[tuple[str, str], tuple[type[ModelUnavailableError], str, float]] = {}
 
     def _lock_for(self, key: tuple[str, str]) -> threading.Lock:
         """Return the same Lock instance for a given key across concurrent callers."""
@@ -252,14 +269,29 @@ class ModelCache:
             if key in self._cache:
                 self._cache.move_to_end(key)
                 return self._cache[key]
+            self._raise_recent_failure(key)
 
         with self._lock_for(key):
             with self._cache_guard:  # re-check: another thread may have just populated it
                 if key in self._cache:
                     self._cache.move_to_end(key)
                     return self._cache[key]
-            artifacts = self._load(*key)
+                self._raise_recent_failure(key)  # ...or just failed to: don't load it again
+            try:
+                artifacts = self._load(*key)
+            except ModelUnavailableError as exc:
+                self._remember_failure(key, type(exc), str(exc))
+                raise
+            except Exception as exc:
+                logger.exception("Loading the model of org={} scenario={} failed", *key)
+                message = (
+                    f"The model of scenario={key[1]!r} (org={key[0]!r}) could not be loaded "
+                    f"({type(exc).__name__}); see prediction's logs. Retried in {LOAD_FAILURE_RETRY_SECONDS:.0f} s."
+                )
+                self._remember_failure(key, ModelLoadError, message)
+                raise ModelLoadError(message) from exc
             with self._cache_guard:
+                self._failures.pop(key, None)
                 if key not in self._cache:
                     if len(self._cache) >= MAX_CACHED_TENANTS:
                         evicted_key, _ = self._cache.popitem(last=False)
@@ -268,6 +300,23 @@ class ModelCache:
                             self._locks.pop(evicted_key, None)
                     self._cache[key] = artifacts
                 return self._cache[key]
+
+    def _raise_recent_failure(self, key: tuple[str, str]) -> None:
+        """Re-raise a load failure of `key` still inside its retry window. Caller holds _cache_guard."""
+        failure = self._failures.get(key)
+        if failure is None:
+            return
+        error_class, message, retry_at = failure
+        if time.monotonic() < retry_at:
+            raise error_class(message)  # a fresh instance: threads must not share one traceback
+        del self._failures[key]
+
+    def _remember_failure(self, key: tuple[str, str], error_class: type[ModelUnavailableError], message: str) -> None:
+        """Remember a failed load for LOAD_FAILURE_RETRY_SECONDS (bounded like `_sources`)."""
+        with self._cache_guard:
+            if len(self._failures) >= _MAX_REMEMBERED_SOURCES:
+                self._failures.clear()
+            self._failures[key] = (error_class, message, time.monotonic() + LOAD_FAILURE_RETRY_SECONDS)
 
     def preload(self, scenario_slugs: list[str]) -> int:
         """Load the shared fallback org's model of every scenario now (at start-up), so the
