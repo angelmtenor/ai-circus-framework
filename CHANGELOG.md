@@ -4,6 +4,21 @@ Notable changes per release, newest first. Versions follow SemVer and every rele
 tag (`git tag`); commits follow [Conventional Commits](styleguide.md). Releases before v0.31.0 are
 only recorded as tags and in `git log`.
 
+## v1.0.8 — 2026-12-08
+
+### Fixed
+- **prediction answers a model it cannot load with a 503 in well under a second, instead of hanging for over a
+  minute.** A load failure other than "not trained" or "corrupt" (as with the explainers that referenced numba in
+  v1.0.7) escaped as a bare 500 without CORS headers, so the browser showed "Failed to fetch". And every request
+  queued behind the model's load lock repeated the same failing download and unpickle in turn, so a page's burst of
+  calls waited over 60 s and could exhaust the threadpool for every other route. Such a failure is now a 503 that
+  names the error type (the full traceback goes to the log once) and is remembered for 30 s, so the calls behind it
+  fail at once and the next one after that window retries. Measured on k3s with an explainer that cannot be loaded:
+  12 concurrent calls all answered 503 in ~0.2 s after a single load attempt, and `/healthz` was unaffected.
+
+**Upgrade:** rebuild and import `prediction`, then `kubectl -n ai-circus rollout restart deployment/prediction`
+(Compose: `docker compose up -d --build prediction`). No retraining is needed.
+
 ## v1.0.7 — 2026-12-08
 
 ### Changed
