@@ -237,7 +237,10 @@ class GroqWhisperSTTService(_TurnSTTMixin, GroqSTTService):
 
     async def _transcribe(self, audio: bytes) -> Any:
         return await self._client.audio.transcriptions.create(
-            file=("audio.wav", audio, "audio/wav"), model=self._settings.model, response_format="verbose_json"
+            # The constant set in __init__: pipecat 1.17 types `Settings.model` as `str | None | NotGiven`.
+            file=("audio.wav", audio, "audio/wav"),
+            model=GROQ_STT_MODEL,
+            response_format="verbose_json",
         )
 
     async def hear(self, speech: np.ndarray) -> tuple[str, str | None]:

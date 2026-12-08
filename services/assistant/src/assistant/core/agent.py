@@ -68,12 +68,14 @@ def build_agui_agent(llm: BaseChatModel, system_prompt: str, tools: list[BaseToo
     cross-request memory, since the AG-UI client resends the full message history on
     every run, same contract as `run_chat`.
     """
+    # CopilotKitState is a TypedDict with `messages`, not a langchain AgentState subclass (works at runtime);
+    # langchain 1.5's overloads reject it, so pyrefly reports the whole call.
+    # pyrefly: ignore [no-matching-overload]
     return create_agent(
         llm,
         tools=tools,
         system_prompt=system_prompt,
         middleware=[CopilotKitMiddleware()],
-        # pyrefly: ignore [bad-argument-type]
         state_schema=CopilotKitState,
         checkpointer=InMemorySaver(),
     )

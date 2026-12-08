@@ -315,6 +315,9 @@ def build_agui_agent(
     `guide` (docs/adr/0032) adds how to use the app's own actions, which arrive as frontend tools like the charts.
     `spoken` (a voice turn, ai_circus_shared.spoken) asks for a short answer that reads well aloud.
     """
+    # CopilotKitState is a TypedDict with `messages`, not a langchain AgentState subclass (works at runtime);
+    # langchain 1.5's overloads reject it, so pyrefly reports the whole call.
+    # pyrefly: ignore [no-matching-overload]
     return create_agent(
         llm,
         tools=tools,
@@ -322,7 +325,6 @@ def build_agui_agent(
             chat_context, knowledge_graph=knowledge_graph, via_mcp=via_mcp, guide=guide, spoken=spoken
         ),
         middleware=[CopilotKitMiddleware()],
-        # pyrefly: ignore [bad-argument-type]
         state_schema=CopilotKitState,
         checkpointer=InMemorySaver(),
     )
