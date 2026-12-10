@@ -28,7 +28,7 @@ dependencies = [
     # fastapi.dependencies.utils.get_flat_dependant, which litellm[proxy]'s own
     # internal imports still depend on — bumping this crashes the proxy server at
     # startup with an ImportError, not just a resolver warning. See DEP002 below.
-    "fastapi==0.165.0",
+    "fastapi==0.165.2",
     "httpx>=0.29.0",
     "litellm[proxy]>=1.95.0",
     "loguru>=0.8.0",
@@ -36,13 +36,13 @@ dependencies = [
     # they're only in litellm's `proxy-runtime` extra, which this image doesn't use.
     "numpy>=2.5.5",
     "onnxruntime>=1.32.0",
-    "opentelemetry-api>=1.28.0",
+    "opentelemetry-api>=1.46.1",
     "opentelemetry-exporter-otlp-proto-http>=1.28.0",
     "opentelemetry-sdk>=1.28.0",
     "psutil>=7.0.0",
     "py-cpuinfo>=9.0.0",
     "pydantic>=2.14.4",
-    "pydantic-settings>=2.16.3",
+    "pydantic-settings>=2.16.4",
     "PyYAML>=6.0.2",
     "redis>=8.2.0",
     "sentence-transformers>=6.3.0",
@@ -63,7 +63,7 @@ dev = [
     "packaging>=26.4",      # used directly by check_full_env.py
     "pre-commit>=4.7.0",
     "pyinstrument>=5.1.4",
-    "pyrefly>=1.5.1",       # replaces pyright
+    "pyrefly>=1.5.2",       # replaces pyright
     "python-dotenv>=1.0.1",  # used directly by check_full_env.py
     "pytest>=9.2.0",
     "pytest-cov>=6.1.1",
