@@ -25,7 +25,7 @@ classifiers = [
 
 dependencies = [
     "ai-circus-shared",
-    "fastapi>=0.165.0",
+    "fastapi>=0.168.1",
     "joblib>=1.5.3",
     "lightgbm>=4.7.0",
     "prometheus-client>=0.21.0",
@@ -37,9 +37,9 @@ dependencies = [
     "py-cpuinfo>=9.0.0",
     "pyarrow>=25.0.0",
     "pydantic>=2.14.4",
-    "pydantic-settings>=2.16.3",
+    "pydantic-settings>=2.16.4",
     "PyYAML>=6.0.2",
-    "scikit-learn>=1.9.0",
+    "scikit-learn>=1.10.0",
     "shap>=0.54.1",
     "uvicorn[standard]>=0.52.1",
 ]
@@ -56,12 +56,12 @@ dev = [
     "packaging>=26.4",      # used directly by check_full_env.py
     "pre-commit>=4.7.0",
     "pyinstrument>=5.1.4",
-    "pyrefly>=1.5.1",       # replaces pyright
+    "pyrefly>=1.5.3",       # replaces pyright
     "python-dotenv>=1.0.1",  # used directly by check_full_env.py
     "pytest>=9.2.0",
     "pytest-cov>=6.1.1",
     "rich>=13.7.0",          # optional pretty output for check_full_env.py
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     "twine>=6.1.0",
     "pytest-asyncio>=1.5.0",
 ]
