@@ -7,7 +7,7 @@
 # SeaweedFS (bucket `mlflow`, proxied through the server — clients never need S3
 # credentials). Built by `make k3s-build` as ai-circus/mlflow:local; the pin below is
 # the single place to bump the MLflow version.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ARG MLFLOW_VERSION=3.16.0
 # psycopg 3, not psycopg2: SQLAlchemy 2.1 (pulled in unpinned by MLflow) made it the
