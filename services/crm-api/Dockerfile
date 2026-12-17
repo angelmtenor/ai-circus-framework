@@ -1,5 +1,5 @@
 # ── Builder stage ───────────────────────────────────────────────────────────────
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /uvx /bin/
 
 WORKDIR /app
@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/root/.cache/uv,id=uv-cache,sharing=locked \
     uv sync --project services/crm-api --frozen --no-dev
 
 # ── Runtime stage ───────────────────────────────────────────────────────────────
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 WORKDIR /app
 
 # Pull the Debian security fixes published since the base image was built, and drop the

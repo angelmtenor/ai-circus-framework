@@ -3,7 +3,7 @@
 # (~1 GiB saved). catalog_sync.py turns each data product's scenario.yaml into workflows
 # (Postgres, ClickHouse, Kafka, dbt, Superset) plus the lineage and contracts the connectors
 # can't infer. Python 3.11: the ingestion framework's supported range lags the services' 3.14.
-FROM python:3.11-slim
+FROM python:3.15-slim
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 --shell /usr/sbin/nologin app
 RUN pip install --no-cache-dir "openmetadata-ingestion[postgres,clickhouse,kafka,dbt,superset]==2.0.7.1" \
