@@ -30,7 +30,7 @@ spec:
         - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
       containers:
         # v0.19.1+ supports WSL2 (reports the single WSL GPU as one device).
-        - image: nvcr.io/nvidia/k8s-device-plugin:v0.20.1
+        - image: nvcr.io/nvidia/k8s-device-plugin:v0.20.2
           name: nvidia-device-plugin-ctr
           env:
             - {name: FAIL_ON_INIT_ERROR, value: "false"}
